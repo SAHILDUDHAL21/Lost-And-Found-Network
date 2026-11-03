@@ -189,8 +189,8 @@ function RegisterPage({ user, onLogout, onRegisterSuccess }) {
       <Header user={user} onLogout={onLogout} />
 
       <main style={{ padding: '60px 24px 80px', maxWidth: '560px', margin: '0 auto', width: '100%' }}>
-        <div className="torn-paper-wrapper">
-          <section className="torn-paper">
+        <div className="torn-paper-wrapper tape-top">
+          <section className="torn-paper diary-page">
             <p className="eyebrow">Join the Community</p>
             <h1>Register Account</h1>
 

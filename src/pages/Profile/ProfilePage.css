@@ -93,9 +93,11 @@
 }
 
 .profile-fullname {
-  font-size: 1.8rem;
+  /* .hand supplies the Caveat ink */
+  font-size: 1.6rem;
   margin: 0;
   color: var(--text-h);
+  line-height: 1.05;
 }
 
 .profile-badge {
@@ -117,6 +119,12 @@
   font-size: 0.95rem;
   color: var(--ink-soft);
   margin: 2px 0;
+  /* ledger lines */
+  border-bottom: 1.5px dotted var(--notebook-rule);
+  padding-bottom: 4px;
+  width: fit-content;
+  min-width: 180px;
+  padding-right: 24px;
 }
 
 .profile-header-actions {
@@ -155,28 +163,33 @@
 }
 
 .stat-box {
+  /* Stamp-style tally cards on the diary front page */
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   padding: 14px;
-  border-radius: 16px;
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  border: 1.5px dashed color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .stat-number {
-  font-family: var(--heading);
-  font-size: 1.8rem;
-  font-weight: 800;
-  color: var(--text-h);
+  /* Handwritten ink tally (Caveat via --hand) */
+  font-family: var(--hand);
+  font-size: 2.05rem;
+  font-weight: 700;
+  color: var(--stamp-ink);
   line-height: 1;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .stat-label {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--ink-muted);
 }
 
@@ -269,15 +282,10 @@
 }
 
 .claim-note-text {
-  font-size: 0.92rem;
+  font-size: 1.18rem;
   color: var(--ink-soft);
   margin: 4px 0;
-}
-
-.security-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  line-height: 1.3;
 }
 
 @media (max-width: 640px) {

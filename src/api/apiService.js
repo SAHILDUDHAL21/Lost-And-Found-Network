@@ -1,5 +1,9 @@
-// const API_BASE_URL = 'http://localhost:8080/api';
-const API_BASE_URL = 'https://lostandfoundbackend-q8yc.onrender.com/api';
+// Configurable API base: set VITE_API_BASE_URL in your .env for production builds.
+// Dev falls back to the local Spring Boot server; prod falls back to the hosted backend.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV
+    ? 'http://localhost:8080/api'
+    : 'https://lostandfoundbackend-q8yc.onrender.com/api');
 
 
 

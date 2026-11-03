@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import Header from '../../components/Header'
 import {
   fetchItems,
@@ -13,10 +13,316 @@ import {
   fetchScammers,
   createScammer
 } from '../../api/apiService'
+import { isRecordOwner } from '../../utils/ownership'
+import { downscaleImageFile } from '../../utils/image'
 import './HomePage.css'
 
 const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2330281e'/><circle cx='50' cy='40' r='20' fill='%23faf5e9'/><path d='M20,85 C20,65 35,60 50,60 C65,60 80,65 80,85 Z' fill='%23faf5e9'/></svg>"
 const DEFAULT_ITEM_IMAGE = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23f1eadb'/><rect x='40' y='40' width='320' height='220' rx='16' fill='%23faf5e9' stroke='%2317120d' stroke-width='4'/><path d='M100 180 L160 120 L220 170 L280 110 L340 180 Z' fill='%23574b3c'/><circle cx='130' cy='90' r='25' fill='%23f1eadb'/></svg>"
+
+/**
+ * Memoized post card. Previously HomePage was ONE giant component, so every
+ * keystroke in any comment/claim field re-rendered the entire feed. Handlers are
+ * stable callbacks and per-card values are primitives, so typing only re-renders
+ * the card being edited.
+ */
+const PostCard = memo(function PostCard({
+  post,
+  user,
+  isPostOwner,
+  isActiveClaimPost,
+  claimNote,
+  claimantName,
+  commentValue,
+  onOpenEdit,
+  onDeleteItem,
+  onToggleClaimForm,
+  onSubmitClaim,
+  onCancelClaim,
+  onClaimNoteChange,
+  onClaimantNameChange,
+  onUpdateClaimStatus,
+  onDeleteClaim,
+  onAddComment,
+  onDeleteComment,
+  onCommentInputChange,
+  onCommentInputFocus
+}) {
+  const finderName = post.finderName || post.finder?.name || 'Honest Finder'
+  const finderAvatar = post.finderAvatar || post.finder?.avatar || DEFAULT_AVATAR
+  const claimsList = post.claims || []
+  const commentsList = post.comments || []
+  const verifiedClaim = claimsList.find((c) => c.status === 'VERIFIED_OWNER' || c.status === 'VERIFIED')
+
+  return (
+    <article className="insta-card torn-paper-wrapper tape-top">
+      <div className="insta-card-inner torn-paper diary-page">
+
+        {/* LEFT SIDE: Found Media & Info */}
+        <div className="card-left-column">
+          <header className="card-author-header">
+            <img className="author-avatar" src={finderAvatar} alt={finderName} />
+            <div className="author-meta">
+              <div className="author-row">
+                <span className="author-name hand">{finderName}</span>
+                {verifiedClaim ? (
+                  <span className="post-badge stamp stamp-green">
+                    REUNITED WITH OWNER
+                  </span>
+                ) : (
+                  <span className="post-badge stamp stamp-found">
+                    FOUND
+                  </span>
+                )}
+              </div>
+              <span className="post-location">Location: {post.location} • {post.timeAgo || 'Recently'}</span>
+            </div>
+
+            {/* Item Edit/Delete Action Controls */}
+            {isPostOwner && (
+              <div className="item-crud-actions">
+                <button
+                  className="crud-btn"
+                  onClick={() => onOpenEdit(post)}
+                  title="Edit your item details in database"
+                >
+                  Edit
+                </button>
+                <button
+                  className="crud-btn crud-btn-danger"
+                  onClick={() => onDeleteItem(post)}
+                  title="Delete your Found Item from database"
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+          </header>
+
+          <div className="card-image-wrapper">
+            <img className="card-image" src={post.image || DEFAULT_ITEM_IMAGE} alt={post.title} />
+          </div>
+
+          <div className="card-body">
+            <h2 className="card-title">{post.title}</h2>
+            <p className="card-description">{post.description}</p>
+
+            <div className="card-actions">
+              <button
+                className="claim-action-btn"
+                onClick={() => onToggleClaimForm(post.id)}
+              >
+                Claim Ownership
+              </button>
+            </div>
+
+            {/* Claim Form Dropdown */}
+            {isActiveClaimPost && (
+              <form className="claim-form" onSubmit={(e) => onSubmitClaim(post.id, e)}>
+                <h4>Submit Ownership Proof / Claim</h4>
+                <div className="form-group">
+                  <input
+                    className="form-input"
+                    type="text"
+                    placeholder="Your Name / Handle"
+                    value={claimantName}
+                    onChange={(e) => onClaimantNameChange(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <textarea
+                    className="form-input claim-textarea"
+                    placeholder="Describe unique identifying marks, contents, serial numbers, or proof of ownership..."
+                    value={claimNote}
+                    onChange={(e) => onClaimNoteChange(e.target.value)}
+                    rows={3}
+                    required
+                  />
+                </div>
+                <div className="claim-form-actions">
+                  <button className="primary-button" type="submit">
+                    Submit Public Claim Proof
+                  </button>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={onCancelClaim}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT SIDE: Public Ownership List (Top) & Comments Feed (Bottom) */}
+        <div className="card-right-column">
+
+          {/* SECTION 1: PUBLIC OWNERSHIP CLAIMS LIST */}
+          <div className="ownership-claims-section">
+            <div className="section-header-row">
+              <h3>Public Ownership Claims</h3>
+              <span className="claims-count-badge">{claimsList.length} Claim{claimsList.length !== 1 ? 's' : ''}</span>
+            </div>
+
+            {claimsList.length === 0 ? (
+              <div className="claims-empty-state">
+                <p className="hand">No ownership claims filed yet&hellip;</p>
+                <button
+                  className="text-link-btn"
+                  onClick={() => onToggleClaimForm(post.id)}
+                >
+                  Be the first to claim ownership &rarr;
+                </button>
+              </div>
+            ) : (
+              <div className="claims-list">
+                {claimsList.map((claim) => {
+                  // Ownership = same account email; exact name match for legacy rows
+                  const isClaimOwner = isRecordOwner(user, claim.user, claim.userEmail)
+                  const isVerifiedOwner = claim.status === 'VERIFIED_OWNER' || claim.status === 'VERIFIED'
+
+                  return (
+                    <div key={claim.id} className={isVerifiedOwner ? "claim-item is-verified-owner" : "claim-item"}>
+                      <div className="claim-header">
+                        <img className="claim-avatar" src={claim.avatar || DEFAULT_AVATAR} alt={claim.user} />
+                        <div className="claim-user-meta">
+                          <strong>{claim.user}</strong>
+                          <span className="claim-time">{claim.time}</span>
+                        </div>
+
+                        {isVerifiedOwner ? (
+                          <span className="badge-verified-owner">VERIFIED ORIGINAL OWNER</span>
+                        ) : (
+                          <span className="claim-status-tag">{claim.status || 'Claimant'}</span>
+                        )}
+
+                        {/* Delete Claim */}
+                        {isClaimOwner && (
+                          <button
+                            className="crud-btn crud-btn-danger"
+                            onClick={() => onDeleteClaim(claim.user, claim.userEmail, claim.id)}
+                            title="Delete your claim from database"
+                            style={{ padding: '2px 8px', fontSize: '0.75rem' }}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+
+                      <p className="claim-note hand">{claim.note}</p>
+
+                      {/* Claim Status Update Controls */}
+                      {isPostOwner && (
+                        <div className="claim-status-actions">
+                          <button
+                            className="status-chip-btn status-chip-accept"
+                            onClick={() => onUpdateClaimStatus(post, claim.id, 'VERIFIED_OWNER')}
+                            title="Accept & confirm this claimant as the legitimate Original Owner"
+                          >
+                            Accept as Original Owner
+                          </button>
+                          <button
+                            className="status-chip-btn"
+                            onClick={() => onUpdateClaimStatus(post, claim.id, 'UNDER_REVIEW')}
+                            title="Mark under review"
+                          >
+                            Review
+                          </button>
+                          <button
+                            className="status-chip-btn"
+                            onClick={() => onUpdateClaimStatus(post, claim.id, 'REJECTED')}
+                            title="Reject false claim and automatically flag user on Scammer Leaderboard"
+                            style={{ color: '#c62828' }}
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* SEPARATOR */}
+          <div className="column-divider" />
+
+          {/* SECTION 2: COMMENTS SECTION */}
+          <div className="comments-section">
+            <div className="section-header-row">
+              <h3>Community Discussion</h3>
+              <span className="comments-count">{commentsList.length} Comment{commentsList.length !== 1 ? 's' : ''}</span>
+            </div>
+
+            <div className="comments-list">
+              {commentsList.length === 0 ? (
+                <p className="no-comments hand">No comments yet. Help reconnect this item!</p>
+              ) : (
+                commentsList.map((comment) => {
+                  const isCommentOwner = isRecordOwner(user, comment.user, comment.userEmail)
+                  return (
+                    <div key={comment.id} className="comment-item">
+                      <img className="comment-avatar" src={comment.avatar || DEFAULT_AVATAR} alt={comment.user} />
+                      <div className="comment-content">
+                        <div className="comment-user-row">
+                          <span className="comment-username">{comment.user}</span>
+                          <span className="comment-time">{comment.time}</span>
+
+                          {/* Delete Comment */}
+                          {isCommentOwner && (
+                            <button
+                              className="crud-btn crud-btn-danger"
+                              onClick={() => onDeleteComment(comment.user, comment.userEmail, comment.id)}
+                              title="Delete your comment from database"
+                              style={{ marginLeft: 'auto', padding: '2px 8px', fontSize: '0.75rem' }}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                        <p className="comment-text hand">{comment.text}</p>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            {/* ADD COMMENT INPUT BOX */}
+            <form className="add-comment-form" onSubmit={(e) => onAddComment(post.id, e)}>
+              <input
+                className="form-input comment-input"
+                type="text"
+                placeholder={user ? "Add a comment..." : "Login required to comment..."}
+                value={commentValue}
+                onFocus={() => onCommentInputFocus()}
+                onChange={(e) => onCommentInputChange(post.id, e.target.value)}
+              />
+              <button
+                className="primary-button post-comment-btn"
+                type="submit"
+                onClick={(e) => {
+                  if (!user) {
+                    e.preventDefault()
+                    onCommentInputFocus()
+                  }
+                }}
+              >
+                Post
+              </button>
+            </form>
+          </div>
+
+        </div>
+
+      </div>
+    </article>
+  )
+})
 
 function HomePage({ user, onLogout }) {
   // Pure Database State (Initializes empty, populated 100% from PostgreSQL database)
@@ -40,6 +346,7 @@ function HomePage({ user, onLogout }) {
   const [newPostLocation, setNewPostLocation] = useState('')
   const [newPostDesc, setNewPostDesc] = useState('')
   const [newPostImage, setNewPostImage] = useState('')
+  const [imageError, setImageError] = useState('')
 
   // Edit Item Modal State
   const [editingPost, setEditingPost] = useState(null)
@@ -47,6 +354,7 @@ function HomePage({ user, onLogout }) {
   const [editLocation, setEditLocation] = useState('')
   const [editDesc, setEditDesc] = useState('')
   const [editImage, setEditImage] = useState('')
+  const [editImageError, setEditImageError] = useState('')
 
   // Flag Scammer Modal State
   const [showScammerModal, setShowScammerModal] = useState(false)
@@ -58,66 +366,26 @@ function HomePage({ user, onLogout }) {
   // Mobile Drawer State
   const [showDrawer, setShowDrawer] = useState(false)
 
-  // Helper to check if current logged-in user is the author of a post, claim, or comment
-  const isOwner = (authorNameOrHandle) => {
-    if (!user || !authorNameOrHandle) return false
-    const uName = (user.fullName || user.name || user.email || '').toLowerCase().trim()
-    const target = authorNameOrHandle.toLowerCase().trim()
-    return target === uName || target.includes(uName) || uName.includes(target)
-  }
+  // Refs mirror fast-changing form state so callbacks can read the latest value
+  // without being recreated on every keystroke (keeps all other cards memoized).
+  const claimNoteRef = useRef('')
+  const claimantNameRef = useRef('')
+  const commentInputsRef = useRef({})
 
-  // Handle local image file upload for Found Item (converts to base64 Data URL to store in PostgreSQL)
-  const handleItemImageUpload = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setNewPostImage(reader.result)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
+  // Current logged-in user's email (ownership is matched by email, not by name)
+  const userEmail = user?.email || ''
+  const userName = user?.fullName || user?.name || user?.email || ''
+  const posterHandle = `@${(user?.fullName || user?.name || 'finder').toLowerCase().replace(/\s+/g, '')}`
 
-  const handleEditItemImageUpload = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setEditImage(reader.result)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
-
-  // Refresh items from Spring Boot REST API
-  const refreshItemsFromApi = async () => {
-    const apiItems = await fetchItems()
-    if (apiItems && Array.isArray(apiItems)) {
-      setPosts(apiItems)
-    }
-  }
-
-  // Refresh scammers from Spring Boot REST API
-  const refreshScammersFromApi = async () => {
-    const apiScammers = await fetchScammers()
-    if (apiScammers && Array.isArray(apiScammers)) {
-      setScammers(apiScammers)
-    }
-  }
-
-  // Load 100% dynamic data from PostgreSQL database on mount
-  useEffect(() => {
-    async function loadData() {
-      setLoading(true)
-      await refreshItemsFromApi()
-      await refreshScammersFromApi()
-      setLoading(false)
-    }
-    loadData()
-  }, [])
+  // An item/claim/comment belongs to this user only when the account email
+  // matches, falling back to an EXACT name match for legacy rows without email.
+  const isOwner = useCallback(
+    (ownerName, ownerEmail) => isRecordOwner(user, ownerName, ownerEmail),
+    [user]
+  )
 
   // Guard action for authenticated users
-  const requireAuth = (reasonText, actionCallback) => {
+  const requireAuth = useCallback((reasonText, actionCallback) => {
     if (!user) {
       setAuthActionReason(reasonText)
       setShowAuthModal(true)
@@ -125,7 +393,69 @@ function HomePage({ user, onLogout }) {
     }
     if (actionCallback) actionCallback()
     return true
+  }, [user])
+
+  // Ref-based user cache for handlers that must stay referentially stable
+  const userRef = useRef(user)
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
+
+  // Handle local image file upload for Found Item (downscaled client-side before
+  // it ever reaches PostgreSQL, so the feed stays lightweight)
+  const handleItemImageUpload = (setImage, setError) => async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    try {
+      setImage(await downscaleImageFile(file))
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    }
   }
+
+  const handleEditItemImageUpload = (e) => {
+    handleItemImageUpload(setEditImage, setEditImageError)(e)
+  }
+
+  // Refresh items from Spring Boot REST API
+  const refreshItemsFromApi = useCallback(async () => {
+    const apiItems = await fetchItems()
+    if (apiItems && Array.isArray(apiItems)) {
+      setPosts(apiItems)
+    }
+  }, [])
+
+  // Refresh scammers from Spring Boot REST API
+  const refreshScammersFromApi = useCallback(async () => {
+    const apiScammers = await fetchScammers()
+    if (apiScammers && Array.isArray(apiScammers)) {
+      setScammers(apiScammers)
+    }
+  }, [])
+
+  // Load 100% dynamic data from PostgreSQL database on mount.
+  // Both fetches now run in PARALLEL instead of sequentially.
+  useEffect(() => {
+    let cancelled = false
+    async function loadData() {
+      setLoading(true)
+      const [itemsResult, scammersResult] = await Promise.allSettled([
+        fetchItems(),
+        fetchScammers()
+      ])
+      if (cancelled) return
+      if (itemsResult.status === 'fulfilled' && Array.isArray(itemsResult.value)) {
+        setPosts(itemsResult.value)
+      }
+      if (scammersResult.status === 'fulfilled' && Array.isArray(scammersResult.value)) {
+        setScammers(scammersResult.value)
+      }
+      setLoading(false)
+    }
+    loadData()
+    return () => { cancelled = true }
+  }, [])
 
   // ==========================================
   // ITEM DATABASE CRUD HANDLERS
@@ -142,15 +472,18 @@ function HomePage({ user, onLogout }) {
       description: newPostDesc.trim(),
       location: newPostLocation.trim() || 'Local Area',
       timeAgo: 'Just now',
-      finderName: user?.fullName || user?.name || user?.email || 'Honest Finder',
-      finderHandle: `@${(user?.fullName || user?.name || 'finder').toLowerCase().replace(/\s+/g, '')}`,
+      finderName: userName || 'Honest Finder',
+      finderHandle: posterHandle,
       finderAvatar: user?.avatar || DEFAULT_AVATAR,
+      finderEmail: userEmail, // lets the backend verify ownership
       image: newPostImage || DEFAULT_ITEM_IMAGE
     }
 
     const saved = await createItem(newItemData)
     if (saved && (saved.id || saved.title)) {
-      await refreshItemsFromApi()
+      // Server round-trip returns the post with id; splice it in instead of
+      // re-downloading the entire feed.
+      setPosts((prev) => [saved, ...prev])
       setShowNewPostModal(false)
       setNewPostTitle('')
       setNewPostLocation('')
@@ -161,9 +494,9 @@ function HomePage({ user, onLogout }) {
     }
   }
 
-  // OPEN EDIT ITEM MODAL
-  const handleOpenEditModal = (post) => {
-    if (!isOwner(post.finderName || post.finderHandle)) {
+  // OPEN EDIT ITEM MODAL (inline because it reads the clicked post)
+  const handleOpenEditModal = useCallback((post) => {
+    if (!isOwner(post.finderName, post.finderEmail)) {
       alert('Only the person who posted this found item can edit it.')
       return
     }
@@ -172,9 +505,10 @@ function HomePage({ user, onLogout }) {
     setEditLocation(post.location || '')
     setEditDesc(post.description || '')
     setEditImage(post.image || '')
-  }
+    setEditImageError('')
+  }, [isOwner])
 
-  // UPDATE ITEM (PUT /api/items/{id} -> PostgreSQL)
+  // UPDATE ITEM (PUT /api/items/{id} -> PostgreSQL) — patches state in place
   const handleUpdateItemSubmit = async (e) => {
     e.preventDefault()
     if (!editingPost) return
@@ -186,58 +520,82 @@ function HomePage({ user, onLogout }) {
       image: editImage || editingPost.image
     }
 
-    await updateItem(editingPost.id, updatedData)
-    await refreshItemsFromApi()
+    const saved = await updateItem(editingPost.id, updatedData)
+    if (saved && saved.id) {
+      setPosts((prev) => prev.map((p) => (p.id === saved.id
+        ? { ...p, title: saved.title, description: saved.description, location: saved.location, image: saved.image }
+        : p)))
+    } else {
+      await refreshItemsFromApi()
+    }
     setEditingPost(null)
   }
 
-  // DELETE ITEM (DELETE /api/items/{id} -> PostgreSQL)
-  const handleDeleteItem = async (post) => {
+  // DELETE ITEM (DELETE /api/items/{id} -> PostgreSQL) — removes from state
+  const handleDeleteItem = useCallback(async (post) => {
     if (!requireAuth('delete a post')) return
-    if (!isOwner(post.finderName || post.finderHandle)) {
+    if (!isOwner(post.finderName, post.finderEmail)) {
       alert('Only the person who posted this found item can delete it.')
       return
     }
     if (!window.confirm('Are you sure you want to delete your found item listing from the database?')) return
 
-    await deleteItem(post.id)
-    await refreshItemsFromApi()
-  }
+    const ok = await deleteItem(post.id)
+    if (ok) {
+      setPosts((prev) => prev.filter((p) => p.id !== post.id))
+    } else {
+      await refreshItemsFromApi()
+    }
+  }, [isOwner, requireAuth, refreshItemsFromApi])
 
   // ==========================================
   // CLAIM DATABASE CRUD HANDLERS
   // ==========================================
 
-  // CREATE CLAIM (POST /api/claims -> PostgreSQL)
-  const handleSubmitClaim = async (postId, e) => {
+  // CREATE CLAIM — appends the saved claim to the post's local claim list
+  const handleSubmitClaim = useCallback(async (postId, e) => {
     e.preventDefault()
+    const me = userRef.current
     if (!requireAuth('claim ownership')) return
-    if (!claimNote.trim()) return
+
+    const note = claimNoteRef.current.trim()
+    const claimedBy = claimantNameRef.current.trim() || (me?.fullName || me?.name || me?.email || 'Claimant')
+    if (!note) return
 
     const numItemId = (!isNaN(postId) && Number(postId) > 0) ? Number(postId) : postId
 
     const claimData = {
       itemId: numItemId,
-      user: claimantName.trim() || user?.fullName || user?.name || user?.email || 'Claimant',
-      avatar: user?.avatar || DEFAULT_AVATAR,
+      user: claimedBy,
+      userEmail: me?.email || '', // lets the backend verify ownership
+      avatar: me?.avatar || DEFAULT_AVATAR,
       time: 'Just now',
       status: 'PENDING_VERIFICATION',
-      note: claimNote.trim()
+      note
     }
 
-    await submitClaim(claimData)
-    await refreshItemsFromApi()
+    const saved = await submitClaim(claimData)
+    if (saved && saved.id) {
+      setPosts((prev) => prev.map((p) => (
+        p.id === postId ? { ...p, claims: [saved, ...(p.claims || [])] } : p
+      )))
+    } else {
+      await refreshItemsFromApi()
+    }
 
-    setActiveClaimPostId(null)
+    claimNoteRef.current = ''
+    claimantNameRef.current = ''
     setClaimNote('')
     setClaimantName('')
-  }
+    setActiveClaimPostId(null)
+  }, [requireAuth, refreshItemsFromApi])
 
-  // UPDATE CLAIM STATUS (PUT /api/claims/{id}/status -> PostgreSQL)
-  // Finder/Owner accepts or rejects claims (Rejections auto-flag user to Scammer Leaderboard)
-  const handleUpdateClaimStatus = async (postFinder, claimId, newStatus) => {
+  // UPDATE CLAIM STATUS — only the item's finder may accept/reject
+  const handleUpdateClaimStatus = useCallback(async (post, claimId, newStatus) => {
+    const me = userRef.current
     if (!requireAuth('update claim status')) return
-    if (!isOwner(postFinder)) {
+    const finderEmail = post.finderEmail || me?.email
+    if (!isOwner(post.finderName, finderEmail)) {
       alert('Only the person who posted this found item can select the original owner.')
       return
     }
@@ -246,60 +604,84 @@ function HomePage({ user, onLogout }) {
     if (newStatus === 'REJECTED') {
       await refreshScammersFromApi()
     }
-  }
+  }, [isOwner, requireAuth, refreshItemsFromApi, refreshScammersFromApi])
 
-  // DELETE CLAIM (DELETE /api/claims/{id} -> PostgreSQL)
-  const handleDeleteClaim = async (claimUser, claimId) => {
+  // DELETE CLAIM (DELETE /api/claims/{id} -> PostgreSQL) — removes locally
+  const handleDeleteClaim = useCallback(async (claimUser, claimUserEmail, claimId) => {
     if (!requireAuth('delete a claim')) return
-    if (!isOwner(claimUser)) {
+    if (!isOwner(claimUser, claimUserEmail)) {
       alert('Only the person who submitted this claim can delete it.')
       return
     }
-    await deleteClaim(claimId)
-    await refreshItemsFromApi()
-  }
+    const ok = await deleteClaim(claimId)
+    if (ok) {
+      setPosts((prev) => prev.map((p) => (
+        p.claims ? { ...p, claims: p.claims.filter((c) => c.id !== claimId) } : p
+      )))
+    } else {
+      await refreshItemsFromApi()
+    }
+  }, [isOwner, requireAuth, refreshItemsFromApi])
 
   // ==========================================
   // COMMENT DATABASE CRUD HANDLERS
   // ==========================================
 
-  // CREATE COMMENT (POST /api/comments -> PostgreSQL)
-  const handleAddComment = async (postId, e) => {
+  // CREATE COMMENT — appends the saved comment locally
+  const handleAddComment = useCallback(async (postId, e) => {
     e.preventDefault()
+    const me = userRef.current
     if (!requireAuth('comment')) return
 
-    const text = commentInputs[postId]?.trim()
+    const text = (commentInputsRef.current[postId] || '').trim()
     if (!text) return
 
     const numItemId = (!isNaN(postId) && Number(postId) > 0) ? Number(postId) : postId
 
     const commentData = {
       itemId: numItemId,
-      user: user?.fullName || user?.name || user?.email || 'Community Member',
-      avatar: user?.avatar || DEFAULT_AVATAR,
+      user: me?.fullName || me?.name || me?.email || 'Community Member',
+      userEmail: me?.email || '', // lets the backend verify ownership
+      avatar: me?.avatar || DEFAULT_AVATAR,
       time: 'Just now',
       text
     }
 
-    await postComment(commentData)
-    await refreshItemsFromApi()
+    const saved = await postComment(commentData)
+    if (saved && saved.id) {
+      setPosts((prev) => prev.map((p) => (
+        p.id === postId ? { ...p, comments: [...(p.comments || []), saved] } : p
+      )))
+    } else {
+      await refreshItemsFromApi()
+    }
 
-    setCommentInputs((prev) => ({ ...prev, [postId]: '' }))
-  }
+    setCommentInputs((prev) => {
+      const next = { ...prev, [postId]: '' }
+      commentInputsRef.current = next
+      return next
+    })
+  }, [requireAuth, refreshItemsFromApi])
 
-  // DELETE COMMENT (DELETE /api/comments/{id} -> PostgreSQL)
-  const handleDeleteComment = async (commentUser, commentId) => {
+  // DELETE COMMENT — removes locally
+  const handleDeleteComment = useCallback(async (commentUser, commentUserEmail, commentId) => {
     if (!requireAuth('delete a comment')) return
-    if (!isOwner(commentUser)) {
+    if (!isOwner(commentUser, commentUserEmail)) {
       alert('Only the person who posted this comment can delete it.')
       return
     }
-    await deleteComment(commentId)
-    await refreshItemsFromApi()
-  }
+    const ok = await deleteComment(commentId)
+    if (ok) {
+      setPosts((prev) => prev.map((p) => (
+        p.comments ? { ...p, comments: p.comments.filter((c) => c.id !== commentId) } : p
+      )))
+    } else {
+      await refreshItemsFromApi()
+    }
+  }, [isOwner, requireAuth, refreshItemsFromApi])
 
   // ==========================================
-  // SCAMMER LEADERBOARD DATABASE CRUD HANDLERS
+  // SCAMMER LEADERBOARD HANDLERS
   // ==========================================
 
   // CREATE SCAMMER PROFILE (POST /api/scammers -> PostgreSQL)
@@ -316,8 +698,12 @@ function HomePage({ user, onLogout }) {
       status: 'Flagged Scammer'
     }
 
-    await createScammer(scammerData)
-    await refreshScammersFromApi()
+    const saved = await createScammer(scammerData)
+    if (saved && saved.id) {
+      setScammers((prev) => [saved, ...prev])
+    } else {
+      await refreshScammersFromApi()
+    }
 
     setShowScammerModal(false)
     setScammerName('')
@@ -326,15 +712,62 @@ function HomePage({ user, onLogout }) {
     setScammerCount(1)
   }
 
-  const handleToggleClaimForm = (postId) => {
-    if (!requireAuth('claim ownership')) return
-    setActiveClaimPostId(activeClaimPostId === postId ? null : postId)
-  }
+  // ==========================================
+  // STABLE UI HANDLERS (memoization-friendly)
+  // ==========================================
+
+  const handleToggleClaimForm = useCallback((postId) => {
+    if (!userRef.current) {
+      requireAuth('claim ownership')
+      return
+    }
+    // Pre-fill the claimant name with the logged-in user (kept editable)
+    if (claimantNameRef.current === '') {
+      const prefilled = userRef.current.fullName || userRef.current.name || ''
+      claimantNameRef.current = prefilled
+      setClaimantName(prefilled)
+    }
+    setActiveClaimPostId((prev) => (prev === postId ? null : postId))
+  }, [requireAuth])
 
   const handleOpenNewPostModal = () => {
     if (!requireAuth('report an item')) return
     setShowNewPostModal(true)
   }
+
+  const handleCancelClaim = useCallback(() => setActiveClaimPostId(null), [])
+
+  // Ref-synced setters so onSubmitClaim reads the latest values
+  const updateClaimNote = useCallback((value) => {
+    claimNoteRef.current = value
+    setClaimNote(value)
+  }, [])
+
+  const updateClaimantName = useCallback((value) => {
+    claimantNameRef.current = value
+    setClaimantName(value)
+  }, [])
+
+  const handleNewPostImageUpload = (e) => {
+    handleItemImageUpload(setNewPostImage, setImageError)(e)
+  }
+
+  // Guests get the login prompt instead of silent no-ops
+  const handleCommentInputFocus = useCallback(() => {
+    if (!userRef.current) requireAuth('comment')
+  }, [requireAuth])
+
+  const handleCommentInputChange = useCallback((postId, value) => {
+    if (!userRef.current) {
+      requireAuth('comment')
+      return
+    }
+    setCommentInputs((prev) => {
+      const next = { ...prev, [postId]: value }
+      commentInputsRef.current = next
+      return next
+    })
+  }, [requireAuth])
 
   return (
     <div className="page-shell">
@@ -373,7 +806,7 @@ function HomePage({ user, onLogout }) {
               {loading ? (
                 <div className="torn-paper-wrapper">
                   <div className="torn-paper" style={{ textAlign: 'center', padding: '40px' }}>
-                    <p style={{ fontSize: '1.1rem', color: 'var(--ink-soft)' }}>
+                    <p style={{ fontSize: '1.15rem', color: 'var(--ink-soft)' }} className="hand">
                       Loading (Dam Kadha) ...
                     </p>
                   </div>
@@ -391,300 +824,40 @@ function HomePage({ user, onLogout }) {
                   </div>
                 </div>
               ) : (
-                posts.map((post) => {
-                  const finderName = post.finderName || post.finder?.name || 'Honest Finder'
-                  const finderAvatar = post.finderAvatar || post.finder?.avatar || DEFAULT_AVATAR
-                  const claimsList = post.claims || []
-                  const commentsList = post.comments || []
-                  const isPostOwner = isOwner(finderName || post.finderHandle)
-                  const verifiedClaim = claimsList.find((c) => c.status === 'VERIFIED_OWNER' || c.status === 'VERIFIED')
-
-                  return (
-                    <article key={post.id} className="insta-card torn-paper-wrapper">
-                      <div className="insta-card-inner torn-paper">
-                        
-                        {/* LEFT SIDE: Found Media & Info */}
-                        <div className="card-left-column">
-                          <header className="card-author-header">
-                            <img className="author-avatar" src={finderAvatar} alt={finderName} />
-                            <div className="author-meta">
-                              <div className="author-row">
-                                <span className="author-name">{finderName}</span>
-                                {verifiedClaim ? (
-                                  <span className="post-badge badge-found" style={{ background: '#2e7d32', color: '#fff' }}>
-                                    REUNITED WITH OWNER
-                                  </span>
-                                ) : (
-                                  <span className="post-badge badge-found">
-                                    FOUND
-                                  </span>
-                                )}
-                              </div>
-                              <span className="post-location">Location: {post.location} • {post.timeAgo || 'Recently'}</span>
-                            </div>
-
-                            {/* Item Edit/Delete Action Controls */}
-                            {isPostOwner && (
-                              <div className="item-crud-actions">
-                                <button
-                                  className="crud-btn"
-                                  onClick={() => handleOpenEditModal(post)}
-                                  title="Edit your item details in database"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  className="crud-btn crud-btn-danger"
-                                  onClick={() => handleDeleteItem(post)}
-                                  title="Delete your Found Item from database"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </header>
-
-                          <div className="card-image-wrapper">
-                            <img className="card-image" src={post.image || DEFAULT_ITEM_IMAGE} alt={post.title} />
-                          </div>
-
-                          <div className="card-body">
-                            <h2 className="card-title">{post.title}</h2>
-                            <p className="card-description">{post.description}</p>
-
-                            <div className="card-actions">
-                              <button
-                                className="claim-action-btn"
-                                onClick={() => handleToggleClaimForm(post.id)}
-                              >
-                                Claim Ownership
-                              </button>
-                            </div>
-
-                            {/* Claim Form Dropdown */}
-                            {activeClaimPostId === post.id && (
-                              <form className="claim-form" onSubmit={(e) => handleSubmitClaim(post.id, e)}>
-                                <h4>Submit Ownership Proof / Claim</h4>
-                                <div className="form-group">
-                                  <input
-                                    className="form-input"
-                                    type="text"
-                                    placeholder="Your Name / Handle"
-                                    value={claimantName || (user?.fullName || user?.name || '')}
-                                    onChange={(e) => setClaimantName(e.target.value)}
-                                    required
-                                  />
-                                </div>
-                                <div className="form-group">
-                                  <textarea
-                                    className="form-input claim-textarea"
-                                    placeholder="Describe unique identifying marks, contents, serial numbers, or proof of ownership..."
-                                    value={claimNote}
-                                    onChange={(e) => setClaimNote(e.target.value)}
-                                    rows={3}
-                                    required
-                                  />
-                                </div>
-                                <div className="claim-form-actions">
-                                  <button className="primary-button" type="submit">
-                                    Submit Public Claim Proof
-                                  </button>
-                                  <button
-                                    className="secondary-button"
-                                    type="button"
-                                    onClick={() => setActiveClaimPostId(null)}
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              </form>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* RIGHT SIDE: Public Ownership List (Top) & Comments Feed (Bottom) */}
-                        <div className="card-right-column">
-                          
-                          {/* SECTION 1: PUBLIC OWNERSHIP CLAIMS LIST */}
-                          <div className="ownership-claims-section">
-                            <div className="section-header-row">
-                              <h3>Public Ownership Claims</h3>
-                              <span className="claims-count-badge">{claimsList.length} Claim{claimsList.length !== 1 ? 's' : ''}</span>
-                            </div>
-
-                            {claimsList.length === 0 ? (
-                              <div className="claims-empty-state">
-                                <p>No ownership claims filed yet.</p>
-                                <button
-                                  className="text-link-btn"
-                                  onClick={() => handleToggleClaimForm(post.id)}
-                                >
-                                  Be the first to claim ownership &rarr;
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="claims-list">
-                                {claimsList.map((claim) => {
-                                  const isClaimOwner = isOwner(claim.user)
-                                  const isVerifiedOwner = claim.status === 'VERIFIED_OWNER' || claim.status === 'VERIFIED'
-
-                                  return (
-                                    <div key={claim.id} className={isVerifiedOwner ? "claim-item is-verified-owner" : "claim-item"}>
-                                      <div className="claim-header">
-                                        <img className="claim-avatar" src={claim.avatar || DEFAULT_AVATAR} alt={claim.user} />
-                                        <div className="claim-user-meta">
-                                          <strong>{claim.user}</strong>
-                                          <span className="claim-time">{claim.time}</span>
-                                        </div>
-
-                                        {isVerifiedOwner ? (
-                                          <span className="badge-verified-owner">VERIFIED ORIGINAL OWNER</span>
-                                        ) : (
-                                          <span className="claim-status-tag">{claim.status || 'Claimant'}</span>
-                                        )}
-
-                                        {/* Delete Claim */}
-                                        {isClaimOwner && (
-                                          <button
-                                            className="crud-btn crud-btn-danger"
-                                            onClick={() => handleDeleteClaim(claim.user, claim.id)}
-                                            title="Delete your claim from database"
-                                            style={{ padding: '2px 8px', fontSize: '0.75rem' }}
-                                          >
-                                            Delete
-                                          </button>
-                                        )}
-                                      </div>
-
-                                      <p className="claim-note">{claim.note}</p>
-
-                                      {/* Claim Status Update Controls */}
-                                      {isPostOwner && (
-                                        <div className="claim-status-actions">
-                                          <button
-                                            className="status-chip-btn status-chip-accept"
-                                            onClick={() => handleUpdateClaimStatus(finderName, claim.id, 'VERIFIED_OWNER')}
-                                            title="Accept & confirm this claimant as the legitimate Original Owner"
-                                          >
-                                            Accept as Original Owner
-                                          </button>
-                                          <button
-                                            className="status-chip-btn"
-                                            onClick={() => handleUpdateClaimStatus(finderName, claim.id, 'UNDER_REVIEW')}
-                                            title="Mark under review"
-                                          >
-                                            Review
-                                          </button>
-                                          <button
-                                            className="status-chip-btn"
-                                            onClick={() => handleUpdateClaimStatus(finderName, claim.id, 'REJECTED')}
-                                            title="Reject false claim and automatically flag user on Scammer Leaderboard"
-                                            style={{ color: '#c62828' }}
-                                          >
-                                            Reject
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )
-                                })}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* SEPARATOR */}
-                          <div className="column-divider" />
-
-                          {/* SECTION 2: COMMENTS SECTION */}
-                          <div className="comments-section">
-                            <div className="section-header-row">
-                              <h3>Community Discussion</h3>
-                              <span className="comments-count">{commentsList.length} Comment{commentsList.length !== 1 ? 's' : ''}</span>
-                            </div>
-
-                            <div className="comments-list">
-                              {commentsList.length === 0 ? (
-                                <p className="no-comments">No comments yet. Help reconnect this item!</p>
-                              ) : (
-                                commentsList.map((comment) => {
-                                  const isCommentOwner = isOwner(comment.user)
-                                  return (
-                                    <div key={comment.id} className="comment-item">
-                                      <img className="comment-avatar" src={comment.avatar || DEFAULT_AVATAR} alt={comment.user} />
-                                      <div className="comment-content">
-                                        <div className="comment-user-row">
-                                          <span className="comment-username">{comment.user}</span>
-                                          <span className="comment-time">{comment.time}</span>
-
-                                          {/* Delete Comment */}
-                                          {isCommentOwner && (
-                                            <button
-                                              className="crud-btn crud-btn-danger"
-                                              onClick={() => handleDeleteComment(comment.user, comment.id)}
-                                              title="Delete your comment from database"
-                                              style={{ marginLeft: 'auto', padding: '2px 8px', fontSize: '0.75rem' }}
-                                            >
-                                              Delete
-                                            </button>
-                                          )}
-                                        </div>
-                                        <p className="comment-text">{comment.text}</p>
-                                      </div>
-                                    </div>
-                                  )
-                                })
-                              )}
-                            </div>
-
-                            {/* ADD COMMENT INPUT BOX */}
-                            <form className="add-comment-form" onSubmit={(e) => handleAddComment(post.id, e)}>
-                              <input
-                                className="form-input comment-input"
-                                type="text"
-                                placeholder={user ? "Add a comment..." : "Login required to comment..."}
-                                value={commentInputs[post.id] || ''}
-                                onFocus={() => {
-                                  if (!user) requireAuth('comment')
-                                }}
-                                onClick={() => {
-                                  if (!user) requireAuth('comment')
-                                }}
-                                onChange={(e) => {
-                                  if (!user) {
-                                    requireAuth('comment')
-                                    return
-                                  }
-                                  setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
-                                }}
-                              />
-                              <button
-                                className="primary-button post-comment-btn"
-                                type="submit"
-                                onClick={(e) => {
-                                  if (!user) {
-                                    e.preventDefault()
-                                    requireAuth('comment')
-                                  }
-                                }}
-                              >
-                                Post
-                              </button>
-                            </form>
-                          </div>
-
-                        </div>
-
-                      </div>
-                    </article>
-                  )
-                })
+                posts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    user={user}
+                    isPostOwner={isOwner(post.finderName, post.finderEmail)}
+                    isActiveClaimPost={activeClaimPostId === post.id}
+                    // Form state is only passed to the card whose form is open,
+                    // so typing in one card never re-renders the others.
+                    claimNote={activeClaimPostId === post.id ? claimNote : ''}
+                    claimantName={activeClaimPostId === post.id ? claimantName : ''}
+                    commentValue={commentInputs[post.id] || ''}
+                    onOpenEdit={handleOpenEditModal}
+                    onDeleteItem={handleDeleteItem}
+                    onToggleClaimForm={handleToggleClaimForm}
+                    onSubmitClaim={handleSubmitClaim}
+                    onCancelClaim={handleCancelClaim}
+                    onClaimNoteChange={updateClaimNote}
+                    onClaimantNameChange={updateClaimantName}
+                    onUpdateClaimStatus={handleUpdateClaimStatus}
+                    onDeleteClaim={handleDeleteClaim}
+                    onAddComment={handleAddComment}
+                    onDeleteComment={handleDeleteComment}
+                    onCommentInputChange={handleCommentInputChange}
+                    onCommentInputFocus={handleCommentInputFocus}
+                  />
+                ))
               )}
             </div>
           </section>
 
           {/* RIGHT COLUMN: SCAMMER LEADERBOARD PROFILE LIST (DESKTOP) */}
           <aside className="sidebar-column scammer-sidebar-column">
-            <div className="torn-paper-wrapper">
+            <div className="torn-paper-wrapper tape-top">
               <div className="torn-paper scammer-sidebar-card">
                 <div className="scammer-header" style={{ justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -693,16 +866,6 @@ function HomePage({ user, onLogout }) {
                       <small style={{ color: 'var(--ink-muted)' }}>Flagged Profiles &amp; Fake Claimants</small>
                     </div>
                   </div>
-                  {/* <button
-                    className="crud-btn crud-btn-danger"
-                    onClick={() => {
-                      if (!requireAuth('flag a scammer profile')) return
-                      setShowScammerModal(true)
-                    }}
-                    title="Flag a new fake claimant profile"
-                  >
-                    Flag Scammer
-                  </button> */}
                 </div>
 
                 <p style={{ fontSize: '0.82rem', color: 'var(--ink-soft)', margin: '12px 0 16px' }}>
@@ -716,9 +879,9 @@ function HomePage({ user, onLogout }) {
                     </p>
                   ) : (
                     scammers.map((profile) => (
-                      <div key={profile.id} className="scammer-profile-card">
+                      <div key={profile.id} className="scammer-profile-card sticky-note">
                         <img className="scammer-profile-avatar" src={profile.avatar || DEFAULT_AVATAR} alt={profile.fullName} />
-                        
+
                         <div className="scammer-profile-info">
                           <div className="scammer-user-row">
                             <strong className="scammer-fullname">{profile.fullName}</strong>
@@ -743,7 +906,7 @@ function HomePage({ user, onLogout }) {
       {/* EDIT ITEM MODAL (PUT /api/items/{id}) */}
       {editingPost && (
         <div className="modal-backdrop" onClick={() => setEditingPost(null)}>
-          <div className="modal-content torn-paper" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content torn-paper tape-top" onClick={(e) => e.stopPropagation()}>
             <header className="modal-header">
               <h2>Edit Found Item Listing</h2>
               <button className="modal-close-btn" onClick={() => setEditingPost(null)}>
@@ -797,6 +960,7 @@ function HomePage({ user, onLogout }) {
                     style={{ width: '100%', maxHeight: '180px', objectFit: 'cover', borderRadius: '12px', marginBottom: '8px', border: '1px solid var(--border)' }}
                   />
                 )}
+                {editImageError && <span className="field-error-text">{editImageError}</span>}
                 <input
                   type="file"
                   accept="image/*"
@@ -822,7 +986,7 @@ function HomePage({ user, onLogout }) {
       {/* FLAG SCAMMER MODAL (POST /api/scammers) */}
       {showScammerModal && (
         <div className="modal-backdrop" onClick={() => setShowScammerModal(false)}>
-          <div className="modal-content torn-paper" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content torn-paper tape-top" onClick={(e) => e.stopPropagation()}>
             <header className="modal-header">
               <h2>Flag Scammer / Fake Claimant</h2>
               <button className="modal-close-btn" onClick={() => setShowScammerModal(false)}>
@@ -898,7 +1062,7 @@ function HomePage({ user, onLogout }) {
       {/* CREATE FOUND ITEM POST MODAL */}
       {showNewPostModal && (
         <div className="modal-backdrop" onClick={() => setShowNewPostModal(false)}>
-          <div className="modal-content torn-paper" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content torn-paper tape-top" onClick={(e) => e.stopPropagation()}>
             <header className="modal-header">
               <h2>Report a Found Item</h2>
               <button className="modal-close-btn" onClick={() => setShowNewPostModal(false)}>
@@ -960,10 +1124,11 @@ function HomePage({ user, onLogout }) {
                     style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '12px', marginBottom: '10px', border: '1.5px solid var(--border)' }}
                   />
                 )}
+                {imageError && <span className="field-error-text">{imageError}</span>}
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={handleItemImageUpload}
+                  onChange={handleNewPostImageUpload}
                   className="form-input"
                   style={{ padding: '8px 12px', fontSize: '0.85rem' }}
                 />
@@ -1060,9 +1225,9 @@ function HomePage({ user, onLogout }) {
                 </p>
               ) : (
                 scammers.map((profile) => (
-                  <div key={profile.id} className="scammer-profile-card">
+                  <div key={profile.id} className="scammer-profile-card sticky-note">
                     <img className="scammer-profile-avatar" src={profile.avatar || DEFAULT_AVATAR} alt={profile.fullName} />
-                    
+
                     <div className="scammer-profile-info">
                       <div className="scammer-user-row">
                         <strong className="scammer-fullname">{profile.fullName}</strong>

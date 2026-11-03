@@ -35,9 +35,14 @@ function LandingPage({ user, onLogout }) {
             </div>
           </div>
 
-          <figure className="hero-visual">
-            <img src={lostFoundItems} alt="Illustration of keys, a wallet, a transit card, and glasses" />
-          </figure>
+          <div className="hero-visual-wrap tape-top">
+            <figure className="hero-visual">
+              <img src={lostFoundItems} alt="Illustration of keys, a wallet, a transit card, and glasses" />
+              <figcaption className="hero-note hand" aria-hidden="true">
+                found &amp; logged — waiting for its owner&hellip;
+              </figcaption>
+            </figure>
+          </div>
 
           <div className="how-section" id="how-it-works">
             <div className="notebook-page-wrapper">

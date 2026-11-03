@@ -16,9 +16,18 @@
   --paper-fiber: rgba(0, 0, 0, 0.025);
   --paper-speck: rgba(0, 0, 0, 0.045);
 
+  /* Old-diary extras: red margin line, washi tape, sticky note, stamp ink */
+  --margin-red: rgba(198, 40, 40, 0.26);
+  --tape: rgba(214, 186, 122, 0.4);
+  --tape-shadow: rgba(32, 27, 20, 0.08);
+  --sticky: #fff3b5;
+  --sticky-border: rgba(32, 27, 20, 0.16);
+  --stamp-ink: #b3452c;
+  --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+
   --sans: 'Trebuchet MS', 'Segoe UI', sans-serif;
   --heading: Georgia, 'Times New Roman', serif;
-  --handwritten: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --handwritten: var(--hand);
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -54,6 +63,13 @@
     --notebook-rule: rgba(235, 220, 196, 0.08);
     --paper-fiber: rgba(235, 220, 196, 0.03);
     --paper-speck: rgba(235, 220, 196, 0.04);
+    /* Diary extras, lamp-lit variants */
+    --margin-red: rgba(239, 83, 80, 0.22);
+    --tape: rgba(229, 168, 59, 0.22);
+    --tape-shadow: rgba(0, 0, 0, 0.3);
+    --sticky: #3a2f1d;
+    --sticky-border: rgba(235, 220, 196, 0.2);
+    --stamp-ink: #e08a63;
   }
 }
 
@@ -74,6 +90,12 @@
   --notebook-rule: rgba(0, 0, 0, 0.1);
   --paper-fiber: rgba(0, 0, 0, 0.025);
   --paper-speck: rgba(0, 0, 0, 0.045);
+  --margin-red: rgba(198, 40, 40, 0.26);
+  --tape: rgba(214, 186, 122, 0.4);
+  --tape-shadow: rgba(32, 27, 20, 0.08);
+  --sticky: #fff3b5;
+  --sticky-border: rgba(32, 27, 20, 0.16);
+  --stamp-ink: #b3452c;
 }
 
 :root[data-theme='dark'] {
@@ -93,6 +115,12 @@
   --notebook-rule: rgba(235, 220, 196, 0.08);
   --paper-fiber: rgba(235, 220, 196, 0.03);
   --paper-speck: rgba(235, 220, 196, 0.04);
+  --margin-red: rgba(239, 83, 80, 0.22);
+  --tape: rgba(229, 168, 59, 0.22);
+  --tape-shadow: rgba(0, 0, 0, 0.3);
+  --sticky: #3a2f1d;
+  --sticky-border: rgba(235, 220, 196, 0.2);
+  --stamp-ink: #e08a63;
 }
 
 /* Universal Scrollbar Removal Across Entire UI */
@@ -385,5 +413,165 @@ code {
 .password-strength-fill {
   height: 100%;
   transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+/* ============================================
+   OLD-DIARY SHARED UTILITIES
+   ============================================ */
+
+/* Pen-style keyboard focus ring (inputs define their own ink focus style) */
+a:focus-visible,
+button:focus-visible,
+[role='button']:focus-visible,
+input[type='file']:focus-visible {
+  outline: 2px dashed color-mix(in srgb, var(--accent-deep) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* Respect users who prefer no motion (hover lifts, drawer slide, etc.) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Handwritten ink (Caveat ≥1.05rem so small x-height text stays readable) */
+.hand {
+  font-family: var(--hand);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+/* Diary page: red margin line + double top rule.
+   Painted on ::after — .torn-paper never uses ::after, and the gradients are
+   positioned exactly (a margin 30px in, rules below the torn-edge serrations).
+   text sits in the padding-left gutter, clear of both decorations. */
+.diary-page {
+  padding-left: clamp(58px, 6vw, 72px); /* room to breathe left of the margin */
+}
+
+.diary-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--margin-red), var(--margin-red)) 30px 0 / 3px 100% no-repeat,
+    linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 14px / 100% 1.5px no-repeat,
+    linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 18px / 100% 1.5px no-repeat;
+}
+
+@media (max-width: 640px) {
+  .diary-page {
+    padding-left: clamp(44px, 9vw, 52px);
+  }
+
+  .diary-page::after {
+    background:
+      linear-gradient(var(--margin-red), var(--margin-red)) 16px 0 / 3px 100% no-repeat,
+      linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 14px / 100% 1.5px no-repeat,
+      linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 18px / 100% 1.5px no-repeat;
+  }
+}
+
+/* The double diary rule replaces the generic top dotted line on diary pages */
+.torn-paper.diary-page::before {
+  display: none;
+}
+
+/* Washi tape strip pinned across the top of a paper card.
+   Apply to the torn-paper-wrapper (its pseudo-elements are unused). */
+.tape-top {
+  position: relative;
+}
+
+.tape-top::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 7%;
+  width: clamp(110px, 18%, 170px);
+  height: 26px;
+  z-index: 3;
+  background: var(--tape);
+  box-shadow: 0 2px 4px var(--tape-shadow);
+  transform: rotate(-2.5deg);
+  clip-path: polygon(1% 8%, 99% 0%, 100% 92%, 3% 100%);
+}
+
+.tape-top::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  right: 10%;
+  width: clamp(70px, 12%, 110px);
+  height: 22px;
+  z-index: 3;
+  background: var(--tape);
+  box-shadow: 0 2px 4px var(--tape-shadow);
+  transform: rotate(2deg);
+  clip-path: polygon(0% 4%, 97% 10%, 100% 100%, 2% 90%);
+}
+
+/* Rubber-stamp badge: dashed ink ring, slight rotation, printed feel */
+.stamp {
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--stamp-ink);
+  color: var(--stamp-ink);
+  background: transparent;
+  transform: rotate(-2deg);
+  box-shadow: none;
+  filter: none;
+  white-space: nowrap;
+}
+
+.stamp-green {
+  border-color: #2e7d32;
+  color: #2e7d32;
+}
+
+:root[data-theme='dark'] .stamp-green {
+  color: #86c98b;
+  border-color: #86c98b;
+}
+
+/* Sticky post-it note (scammer flag ledger etc.) */
+.sticky-note {
+  position: relative;
+  background-color: var(--sticky) !important;
+  background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.05) 0.5px, transparent 0.9px) !important;
+  background-size: 12px 14px !important;
+  border: 1px solid var(--sticky-border) !important;
+  box-shadow: 0 5px 12px var(--tape-shadow);
+  transform: rotate(-0.7deg);
+}
+
+.sticky-note:nth-child(even) {
+  transform: rotate(0.8deg);
+}
+
+.sticky-note::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 58px;
+  height: 17px;
+  transform: translateX(-50%) rotate(-2deg);
+  z-index: 2;
+  background: var(--tape);
+  box-shadow: 0 1px 3px var(--tape-shadow);
+  clip-path: polygon(2% 0, 98% 6%, 100% 94%, 0 100%);
 }
 

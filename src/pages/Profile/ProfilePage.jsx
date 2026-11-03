@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Header from '../../components/Header'
 import { fetchItems, fetchUserProfile, updateUserProfile, deleteItem } from '../../api/apiService'
+import { isRecordOwner } from '../../utils/ownership'
+import { downscaleImageFile } from '../../utils/image'
 import './ProfilePage.css'
 
 const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2330281e'/><circle cx='50' cy='40' r='20' fill='%23faf5e9'/><path d='M20,85 C20,65 35,60 50,60 C65,60 80,65 80,85 Z' fill='%23faf5e9'/></svg>"
@@ -32,13 +34,11 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
       // Load all items to filter user's posted items & submitted claims
       const allItems = await fetchItems()
       if (allItems && Array.isArray(allItems)) {
-        const uName = (user?.fullName || user?.name || user?.email || '').toLowerCase().trim()
-        
-        // Filter items created by this user
-        const userItems = allItems.filter((item) => {
-          const finder = (item.finderName || item.finderHandle || '').toLowerCase().trim()
-          return finder === uName || finder.includes(uName) || uName.includes(finder)
-        })
+        // Own items = matching account email (exact name fallback for legacy rows).
+        // The previous substring matching pulled in other people's posts/claims.
+        const userItems = allItems.filter((item) =>
+          isRecordOwner(user, item.finderName || item.finderHandle, item.finderEmail)
+        )
         setMyPosts(userItems)
 
         // Filter claims submitted by this user across all items
@@ -46,8 +46,7 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
         allItems.forEach((item) => {
           if (item.claims && Array.isArray(item.claims)) {
             item.claims.forEach((claim) => {
-              const claimUser = (claim.user || '').toLowerCase().trim()
-              if (claimUser === uName || claimUser.includes(uName) || uName.includes(claimUser)) {
+              if (isRecordOwner(user, claim.user, claim.userEmail)) {
                 userClaims.push({ ...claim, itemTitle: item.title, itemId: item.id })
               }
             })
@@ -69,15 +68,15 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
     setShowEditModal(true)
   }
 
-  // Handle local device image file upload (converts to base64 Data URL)
-  const handleFileUpload = (e) => {
+  // Handle local device image file upload (downscaled client-side so profile
+  // photos don't bloat the database and API responses)
+  const handleFileUpload = async (e) => {
     const file = e.target.files[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setEditAvatar(reader.result)
-      }
-      reader.readAsDataURL(file)
+    if (!file) return
+    try {
+      setEditAvatar(await downscaleImageFile(file))
+    } catch (err) {
+      alert(err.message)
     }
   }
 
@@ -103,11 +102,24 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
     setShowEditModal(false)
   }
 
-  // Delete User Item
-  const handleDeleteMyPost = async (postId) => {
+  // Delete User Item (login + ownership checked before calling the API)
+  const handleDeleteMyPost = async (item) => {
+    if (!user) {
+      alert('Please log in to delete a listing.')
+      return
+    }
+    // Ownership = same account email; exact name match for legacy rows
+    if (!isRecordOwner(user, item.finderName || item.finderHandle, item.finderEmail)) {
+      alert('Only the person who posted this found item can delete it.')
+      return
+    }
     if (!window.confirm('Are you sure you want to delete this found item listing from the database?')) return
-    await deleteItem(postId)
-    setMyPosts((prev) => prev.filter((item) => item.id !== postId))
+    const ok = await deleteItem(item.id)
+    if (ok) {
+      setMyPosts((prev) => prev.filter((listed) => listed.id !== item.id))
+    } else {
+      alert('Delete failed. Please make sure the server is running and try again.')
+    }
   }
 
   return (
@@ -116,8 +128,8 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
 
       <main className="profile-container">
         {/* TOP PROFILE HEADER CARD */}
-        <section className="profile-header-card torn-paper-wrapper">
-          <div className="torn-paper profile-card-inner">
+        <section className="profile-header-card torn-paper-wrapper tape-top">
+          <div className="torn-paper profile-card-inner diary-page">
             <div className="profile-top-row">
 
               {/* AVATAR WITH CLICKABLE EDIT OVERLAY */}
@@ -138,7 +150,7 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
 
               <div className="profile-meta-info">
                 <div className="profile-name-row">
-                  <h1 className="profile-fullname">{profile?.fullName || profile?.name || 'Community Member'}</h1>
+                  <h1 className="profile-fullname hand">{profile?.fullName || profile?.name || 'Community Member'}</h1>
                   <span className="profile-badge">Verified Member</span>
                 </div>
                 <p className="profile-email">Email: {profile?.email || 'user@example.com'}</p>
@@ -231,7 +243,7 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
                           <span className="claims-count-badge">{(item.claims || []).length} Claims</span>
                           <button
                             className="crud-btn crud-btn-danger"
-                            onClick={() => handleDeleteMyPost(item.id)}
+                            onClick={() => handleDeleteMyPost(item)}
                             title="Delete this listing"
                           >
                             Delete
@@ -273,7 +285,7 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
                         <strong>For Item: {claim.itemTitle}</strong>
                         <span className="claim-status-tag">{claim.status || 'PENDING'}</span>
                       </div>
-                      <p className="claim-note-text">"{claim.note}"</p>
+                      <p className="claim-note-text hand">"{claim.note}"</p>
                       <small style={{ color: 'var(--ink-muted)' }}>Submitted {claim.time || 'Recently'}</small>
                     </div>
                   </div>

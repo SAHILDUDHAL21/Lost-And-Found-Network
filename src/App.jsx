@@ -6,11 +6,20 @@ import RegisterPage from './pages/Register/RegisterPage'
 import ProfilePage from './pages/Profile/ProfilePage'
 import { verifyToken } from './api/apiService'
 
-function App() {
-  const [user, setUser] = useState(() => {
+// Safe localStorage read: a corrupted "user-session" value used to crash the
+// whole app with a blank screen on startup.
+function loadSavedUser() {
+  try {
     const saved = localStorage.getItem('user-session')
     return saved ? JSON.parse(saved) : null
-  })
+  } catch {
+    localStorage.removeItem('user-session')
+    return null
+  }
+}
+
+function App() {
+  const [user, setUser] = useState(loadSavedUser)
 
   const [route, setRoute] = useState(() => {
     const hash = window.location.hash.replace('#', '')
