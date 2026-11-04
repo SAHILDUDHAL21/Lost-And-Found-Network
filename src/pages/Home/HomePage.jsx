@@ -13,12 +13,12 @@ import {
   fetchScammers,
   createScammer
 } from '../../api/apiService'
-import { isRecordOwner } from '../../utils/ownership'
+import { isRecordOwner, isSuperAdmin } from '../../utils/ownership'
 import { downscaleImageFile } from '../../utils/image'
 import './HomePage.css'
 
-const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%2330281e'/><circle cx='50' cy='40' r='20' fill='%23faf5e9'/><path d='M20,85 C20,65 35,60 50,60 C65,60 80,65 80,85 Z' fill='%23faf5e9'/></svg>"
-const DEFAULT_ITEM_IMAGE = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23f1eadb'/><rect x='40' y='40' width='320' height='220' rx='16' fill='%23faf5e9' stroke='%2317120d' stroke-width='4'/><path d='M100 180 L160 120 L220 170 L280 110 L340 180 Z' fill='%23574b3c'/><circle cx='130' cy='90' r='25' fill='%23f1eadb'/></svg>"
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23222831'/><circle cx='50' cy='40' r='20' fill='%23EBE2CC'/><path d='M20,85 C20,65 35,60 50,60 C65,60 80,65 80,85 Z' fill='%23EBE2CC'/></svg>"
+const DEFAULT_ITEM_IMAGE = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='%23EBE2CC'/><rect x='40' y='40' width='320' height='220' rx='16' fill='%23DED6C1' stroke='%23222831' stroke-width='4'/><path d='M100 180 L160 120 L220 170 L280 110 L340 180 Z' fill='%23B7B09E'/><circle cx='130' cy='90' r='25' fill='%23EBE2CC'/></svg>"
 
 /**
  * Memoized post card. Previously HomePage was ONE giant component, so every
@@ -48,6 +48,7 @@ const PostCard = memo(function PostCard({
   onCommentInputChange,
   onCommentInputFocus
 }) {
+  const isAdmin = isSuperAdmin(user)
   const finderName = post.finderName || post.finder?.name || 'Honest Finder'
   const finderAvatar = post.finderAvatar || post.finder?.avatar || DEFAULT_AVATAR
   const claimsList = post.claims || []
@@ -79,19 +80,21 @@ const PostCard = memo(function PostCard({
             </div>
 
             {/* Item Edit/Delete Action Controls */}
-            {isPostOwner && (
+            {(isPostOwner || isAdmin) && (
               <div className="item-crud-actions">
-                <button
-                  className="crud-btn"
-                  onClick={() => onOpenEdit(post)}
-                  title="Edit your item details in database"
-                >
-                  Edit
-                </button>
+                {isPostOwner && (
+                  <button
+                    className="crud-btn"
+                    onClick={() => onOpenEdit(post)}
+                    title="Edit your item details in database"
+                  >
+                    Edit
+                  </button>
+                )}
                 <button
                   className="crud-btn crud-btn-danger"
                   onClick={() => onDeleteItem(post)}
-                  title="Delete your Found Item from database"
+                  title={isPostOwner ? 'Delete your Found Item from database' : 'Super admin: delete this item'}
                 >
                   Delete
                 </button>
@@ -199,12 +202,12 @@ const PostCard = memo(function PostCard({
                           <span className="claim-status-tag">{claim.status || 'Claimant'}</span>
                         )}
 
-                        {/* Delete Claim */}
-                        {isClaimOwner && (
+                        {/* Delete Claim (claim author or super admin) */}
+                        {(isClaimOwner || isAdmin) && (
                           <button
                             className="crud-btn crud-btn-danger"
                             onClick={() => onDeleteClaim(claim.user, claim.userEmail, claim.id)}
-                            title="Delete your claim from database"
+                            title={isClaimOwner ? 'Delete your claim from database' : 'Super admin: delete this claim'}
                             style={{ padding: '2px 8px', fontSize: '0.75rem' }}
                           >
                             Delete
@@ -214,8 +217,8 @@ const PostCard = memo(function PostCard({
 
                       <p className="claim-note hand">{claim.note}</p>
 
-                      {/* Claim Status Update Controls */}
-                      {isPostOwner && (
+                      {/* Claim Status Update Controls (post owner or super admin) */}
+                      {(isPostOwner || isAdmin) && (
                         <div className="claim-status-actions">
                           <button
                             className="status-chip-btn status-chip-accept"
@@ -272,8 +275,8 @@ const PostCard = memo(function PostCard({
                           <span className="comment-username">{comment.user}</span>
                           <span className="comment-time">{comment.time}</span>
 
-                          {/* Delete Comment */}
-                          {isCommentOwner && (
+                      {/* Delete Comment (comment author or super admin) */}
+                      {(isCommentOwner || isAdmin) && (
                             <button
                               className="crud-btn crud-btn-danger"
                               onClick={() => onDeleteComment(comment.user, comment.userEmail, comment.id)}
@@ -377,11 +380,22 @@ function HomePage({ user, onLogout }) {
   const userName = user?.fullName || user?.name || user?.email || ''
   const posterHandle = `@${(user?.fullName || user?.name || 'finder').toLowerCase().replace(/\s+/g, '')}`
 
+  const isAdmin = isSuperAdmin(user)
+
   // An item/claim/comment belongs to this user only when the account email
   // matches, falling back to an EXACT name match for legacy rows without email.
   const isOwner = useCallback(
     (ownerName, ownerEmail) => isRecordOwner(user, ownerName, ownerEmail),
     [user]
+  )
+
+  // Moderation permission = owner OR super admin. Mirrors the server-side
+  // requireOwnershipOrSuperAdmin guard used by the delete / claim-status
+  // endpoints. Editing stays owner-only: the backend edit endpoint has no
+  // admin bypass, so letting admins open the edit modal would just 403.
+  const canModerate = useCallback(
+    (ownerName, ownerEmail) => isAdmin || isOwner(ownerName, ownerEmail),
+    [isAdmin, isOwner]
   )
 
   // Guard action for authenticated users
@@ -534,8 +548,8 @@ function HomePage({ user, onLogout }) {
   // DELETE ITEM (DELETE /api/items/{id} -> PostgreSQL) — removes from state
   const handleDeleteItem = useCallback(async (post) => {
     if (!requireAuth('delete a post')) return
-    if (!isOwner(post.finderName, post.finderEmail)) {
-      alert('Only the person who posted this found item can delete it.')
+    if (!canModerate(post.finderName, post.finderEmail)) {
+      alert('Only the person who posted this found item (or a super admin) can delete it.')
       return
     }
     if (!window.confirm('Are you sure you want to delete your found item listing from the database?')) return
@@ -546,7 +560,7 @@ function HomePage({ user, onLogout }) {
     } else {
       await refreshItemsFromApi()
     }
-  }, [isOwner, requireAuth, refreshItemsFromApi])
+  }, [canModerate, requireAuth, refreshItemsFromApi])
 
   // ==========================================
   // CLAIM DATABASE CRUD HANDLERS
@@ -590,13 +604,13 @@ function HomePage({ user, onLogout }) {
     setActiveClaimPostId(null)
   }, [requireAuth, refreshItemsFromApi])
 
-  // UPDATE CLAIM STATUS — only the item's finder may accept/reject
+  // UPDATE CLAIM STATUS — the item's finder, or the super admin, may accept/reject
   const handleUpdateClaimStatus = useCallback(async (post, claimId, newStatus) => {
     const me = userRef.current
     if (!requireAuth('update claim status')) return
     const finderEmail = post.finderEmail || me?.email
-    if (!isOwner(post.finderName, finderEmail)) {
-      alert('Only the person who posted this found item can select the original owner.')
+    if (!canModerate(post.finderName, finderEmail)) {
+      alert('Only the person who posted this found item (or a super admin) can select the original owner.')
       return
     }
     await updateClaimStatus(claimId, newStatus)
@@ -604,13 +618,13 @@ function HomePage({ user, onLogout }) {
     if (newStatus === 'REJECTED') {
       await refreshScammersFromApi()
     }
-  }, [isOwner, requireAuth, refreshItemsFromApi, refreshScammersFromApi])
+  }, [canModerate, requireAuth, refreshItemsFromApi, refreshScammersFromApi])
 
   // DELETE CLAIM (DELETE /api/claims/{id} -> PostgreSQL) — removes locally
   const handleDeleteClaim = useCallback(async (claimUser, claimUserEmail, claimId) => {
     if (!requireAuth('delete a claim')) return
-    if (!isOwner(claimUser, claimUserEmail)) {
-      alert('Only the person who submitted this claim can delete it.')
+    if (!canModerate(claimUser, claimUserEmail)) {
+      alert('Only the person who submitted this claim (or a super admin) can delete it.')
       return
     }
     const ok = await deleteClaim(claimId)
@@ -621,7 +635,7 @@ function HomePage({ user, onLogout }) {
     } else {
       await refreshItemsFromApi()
     }
-  }, [isOwner, requireAuth, refreshItemsFromApi])
+  }, [canModerate, requireAuth, refreshItemsFromApi])
 
   // ==========================================
   // COMMENT DATABASE CRUD HANDLERS
@@ -666,8 +680,8 @@ function HomePage({ user, onLogout }) {
   // DELETE COMMENT — removes locally
   const handleDeleteComment = useCallback(async (commentUser, commentUserEmail, commentId) => {
     if (!requireAuth('delete a comment')) return
-    if (!isOwner(commentUser, commentUserEmail)) {
-      alert('Only the person who posted this comment can delete it.')
+    if (!canModerate(commentUser, commentUserEmail)) {
+      alert('Only the person who posted this comment (or a super admin) can delete it.')
       return
     }
     const ok = await deleteComment(commentId)
@@ -678,7 +692,7 @@ function HomePage({ user, onLogout }) {
     } else {
       await refreshItemsFromApi()
     }
-  }, [isOwner, requireAuth, refreshItemsFromApi])
+  }, [canModerate, requireAuth, refreshItemsFromApi])
 
   // ==========================================
   // SCAMMER LEADERBOARD HANDLERS
@@ -862,7 +876,7 @@ function HomePage({ user, onLogout }) {
                 <div className="scammer-header" style={{ justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div>
-                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>Scammer Leaderboard</h3>
+                      <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Scammer Leaderboard</h3>
                       <small style={{ color: 'var(--ink-muted)' }}>Flagged Profiles &amp; Fake Claimants</small>
                     </div>
                   </div>
@@ -883,11 +897,9 @@ function HomePage({ user, onLogout }) {
                         <img className="scammer-profile-avatar" src={profile.avatar || DEFAULT_AVATAR} alt={profile.fullName} />
 
                         <div className="scammer-profile-info">
-                          <div className="scammer-user-row">
-                            <strong className="scammer-fullname">{profile.fullName}</strong>
-                            <span className="badge-red">{profile.failedClaimsCount} Fake Claim{profile.failedClaimsCount !== 1 ? 's' : ''}</span>
-                          </div>
+                          <strong className="scammer-fullname">{profile.fullName}</strong>
                           <span className="scammer-username">{profile.username}</span>
+                          <span className="badge-red">{profile.failedClaimsCount} Fake Claim{profile.failedClaimsCount !== 1 ? 's' : ''}</span>
                           <p className="scammer-reason">
                             <strong>Reason:</strong> {profile.reason}
                           </p>
@@ -1151,12 +1163,12 @@ function HomePage({ user, onLogout }) {
       {showAuthModal && (
         <div className="modal-backdrop" onClick={() => setShowAuthModal(false)}>
           <div
-            className="modal-content torn-paper"
+            className="modal-content torn-paper tape-top"
             onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: '440px', textAlign: 'center', padding: '32px 24px' }}
           >
             <header className="modal-header" style={{ justifyContent: 'center', position: 'relative', marginBottom: '16px' }}>
-              <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Login Required</h2>
+              <h2 style={{ margin: 0 }}>Login Required</h2>
               <button
                 className="modal-close-btn"
                 onClick={() => setShowAuthModal(false)}
@@ -1202,7 +1214,7 @@ function HomePage({ user, onLogout }) {
             <div className="drawer-handle" />
             <header className="drawer-header">
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>Scammer Leaderboard</h3>
+                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Scammer Leaderboard</h3>
                 <small style={{ color: 'var(--ink-muted)' }}>Flagged Profiles &amp; Fake Claimants</small>
               </div>
               <button
@@ -1229,11 +1241,9 @@ function HomePage({ user, onLogout }) {
                     <img className="scammer-profile-avatar" src={profile.avatar || DEFAULT_AVATAR} alt={profile.fullName} />
 
                     <div className="scammer-profile-info">
-                      <div className="scammer-user-row">
-                        <strong className="scammer-fullname">{profile.fullName}</strong>
-                        <span className="badge-red">{profile.failedClaimsCount} Fake Claim{profile.failedClaimsCount !== 1 ? 's' : ''}</span>
-                      </div>
+                      <strong className="scammer-fullname">{profile.fullName}</strong>
                       <span className="scammer-username">{profile.username}</span>
+                      <span className="badge-red">{profile.failedClaimsCount} Fake Claim{profile.failedClaimsCount !== 1 ? 's' : ''}</span>
                       <p className="scammer-reason">
                         <strong>Reason:</strong> {profile.reason}
                       </p>

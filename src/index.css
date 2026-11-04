@@ -1,34 +1,76 @@
+/* ============================================
+   WEBFONTS — exactly two typefaces in this UI
+   Papernotes (Letterflow)  → all handwriting (.hand, hero notes, diary ink)
+   Heavitas (Graphite)      → everything else: logo, buttons, body, headings
+   Both self-hosted in src/assets/fonts (free for personal use — dafont).
+   ============================================ */
+@font-face {
+  font-family: 'Papernotes';
+  src: url('./assets/fonts/papernotes-regular.woff2') format('woff2'),
+    url('./assets/fonts/papernotes-regular.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Papernotes';
+  src: url('./assets/fonts/papernotes-bold.woff2') format('woff2'),
+    url('./assets/fonts/papernotes-bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Heavitas';
+  src: url('./assets/fonts/heavitas.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --bg: #f1eadb;
-  --surface: #faf5e9;
-  --surface-muted: #e6dcc8;
-  --text: #201b14;
-  --text-h: #17120d;
-  --border: #17120d;
-  --shadow: rgba(32, 27, 20, 0.1) 0 12px 30px;
-  --ink-strong: #17120d;
-  --ink-soft: #30281e;
-  --ink-muted: #574b3c;
-  --accent-deep: #17120d;
-  --inverse-bg: #17120d;
-  --inverse-text: #faf5e9;
-  --notebook-rule: rgba(0, 0, 0, 0.1);
-  --paper-fiber: rgba(0, 0, 0, 0.025);
-  --paper-speck: rgba(0, 0, 0, 0.045);
+  /* Diary palette — LIGHT (warm paper):
+     #EBE2CC page · #DED6C1 paper · #CFC6B1 desk-dust · #B7B09E taupe pencil-line.
+     Writing ink stays a deep, near-black tone — cool ink on warm cream. */
+  --bg: #EBE2CC;
+  --surface: #DED6C1;
+  --surface-muted: #CFC6B1;
+  --text: #222831;
+  --text-h: #222831;
+  --border: #B7B09E;
+  --shadow: rgba(34, 40, 49, 0.12) 0 12px 30px;
+  --ink-strong: #222831;
+  --ink-soft: #393E46;
+  --ink-muted: #676355;
+  --accent-deep: #222831;
+  --inverse-bg: #222831;
+  --inverse-text: #EBE2CC;
+  --notebook-rule: rgba(34, 40, 49, 0.22);
+  --paper-fiber: rgba(34, 40, 49, 0.03);
+  --paper-speck: rgba(34, 40, 49, 0.05);
 
   /* Old-diary extras: red margin line, washi tape, sticky note, stamp ink */
-  --margin-red: rgba(198, 40, 40, 0.26);
-  --tape: rgba(214, 186, 122, 0.4);
-  --tape-shadow: rgba(32, 27, 20, 0.08);
-  --sticky: #fff3b5;
-  --sticky-border: rgba(32, 27, 20, 0.16);
+  --margin-red: rgba(179, 69, 44, 0.3);
+  --tape: rgba(183, 176, 158, 0.5);
+  --tape-shadow: rgba(34, 40, 49, 0.08);
+  --sticky: #F2E7C4;
+  --sticky-border: rgba(34, 40, 49, 0.16);
   --stamp-ink: #b3452c;
-  --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
 
-  --sans: 'Trebuchet MS', 'Segoe UI', sans-serif;
-  --heading: Georgia, 'Times New Roman', serif;
+  /* Semantic accents (shared family: rust red flag, ledger green verified) */
+  --danger: #c62828;
+  --success: #2e7d32;
+  --success-ink: #2e7d32;
+
+  /* Two-font system: Heavitas for UI/logo/buttons, Papernotes for handwriting */
+  --hand: 'Papernotes', 'Segoe Print', 'Bradley Hand', cursive;
+
+  --sans: 'Heavitas', 'Segoe UI', sans-serif;
+  --heading: 'Heavitas', Georgia, serif;
   --handwritten: var(--hand);
-  --mono: ui-monospace, Consolas, monospace;
+  --mono: 'Heavitas', ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -47,80 +89,102 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #15120f;
-    --surface: #1e1914;
-    --surface-muted: #2a231b;
-    --text: #ebdcc4;
-    --text-h: #f7eedc;
-    --border: rgba(235, 220, 196, 0.22);
-    --shadow: rgba(0, 0, 0, 0.45) 0 12px 30px;
-    --ink-strong: #f7eedc;
-    --ink-soft: #d9c8b0;
-    --ink-muted: #a8967e;
-    --accent-deep: #e5a83b;
-    --inverse-bg: #e5a83b;
-    --inverse-text: #15120f;
-    --notebook-rule: rgba(235, 220, 196, 0.08);
-    --paper-fiber: rgba(235, 220, 196, 0.03);
-    --paper-speck: rgba(235, 220, 196, 0.04);
-    /* Diary extras, lamp-lit variants */
-    --margin-red: rgba(239, 83, 80, 0.22);
-    --tape: rgba(229, 168, 59, 0.22);
-    --tape-shadow: rgba(0, 0, 0, 0.3);
-    --sticky: #3a2f1d;
-    --sticky-border: rgba(235, 220, 196, 0.2);
-    --stamp-ink: #e08a63;
+    /* Diary palette — DARK (midnight noir diary):
+       #0a0908 desk · #161615 page · #242423 fields — strictly black→#F5EDED.
+       Accents confined to small parts only:
+       #FFCC00 ink accents (eyebrows, focus, stamps, verified) ·
+       #D72323 margin line + flag accents. */
+    --bg: #0a0908;
+    --surface: #161615;
+    --surface-muted: #242423;
+    --text: #c7c5c2;
+    --text-h: #F5EDED;
+    --border: rgba(245, 237, 237, 0.14);
+    --shadow: rgba(0, 0, 0, 0.5) 0 12px 30px;
+    --ink-strong: #F5EDED;
+    --ink-soft: #c7c5c2;
+    --ink-muted: #8f8d89;
+    --accent-deep: #FFCC00;
+    --inverse-bg: #F5EDED;
+    --inverse-text: #0a0908;
+    --notebook-rule: rgba(245, 237, 237, 0.34);
+    --paper-fiber: rgba(245, 237, 237, 0.035);
+    --paper-speck: rgba(245, 237, 237, 0.05);
+    /* Diary extras, noir variants (accents kept small) */
+    --margin-red: rgba(215, 35, 35, 0.55);
+    --tape: rgba(245, 237, 237, 0.28);
+    --tape-shadow: rgba(0, 0, 0, 0.4);
+    --sticky: #2b2b29;
+    --sticky-border: rgba(245, 237, 237, 0.2);
+    --stamp-ink: #FFCC00;
+    /* Semantic accents */
+    --danger: #D72323;
+    --success: #a9a7a4;
+    --success-ink: #FFCC00;
   }
 }
 
 :root[data-theme='light'] {
-  --bg: #f1eadb;
-  --surface: #faf5e9;
-  --surface-muted: #e6dcc8;
-  --text: #201b14;
-  --text-h: #17120d;
-  --border: #17120d;
-  --shadow: rgba(32, 27, 20, 0.1) 0 12px 30px;
-  --ink-strong: #17120d;
-  --ink-soft: #30281e;
-  --ink-muted: #574b3c;
-  --accent-deep: #17120d;
-  --inverse-bg: #17120d;
-  --inverse-text: #faf5e9;
-  --notebook-rule: rgba(0, 0, 0, 0.1);
-  --paper-fiber: rgba(0, 0, 0, 0.025);
-  --paper-speck: rgba(0, 0, 0, 0.045);
-  --margin-red: rgba(198, 40, 40, 0.26);
-  --tape: rgba(214, 186, 122, 0.4);
-  --tape-shadow: rgba(32, 27, 20, 0.08);
-  --sticky: #fff3b5;
-  --sticky-border: rgba(32, 27, 20, 0.16);
+  --bg: #EBE2CC;
+  --surface: #DED6C1;
+  --surface-muted: #CFC6B1;
+  --text: #222831;
+  --text-h: #222831;
+  --border: #B7B09E;
+  --shadow: rgba(34, 40, 49, 0.12) 0 12px 30px;
+  --ink-strong: #222831;
+  --ink-soft: #393E46;
+  --ink-muted: #676355;
+  --accent-deep: #222831;
+  --inverse-bg: #222831;
+  --inverse-text: #EBE2CC;
+  --notebook-rule: rgba(34, 40, 49, 0.22);
+  --paper-fiber: rgba(34, 40, 49, 0.03);
+  --paper-speck: rgba(34, 40, 49, 0.05);
+  --margin-red: rgba(179, 69, 44, 0.3);
+  --tape: rgba(183, 176, 158, 0.5);
+  --tape-shadow: rgba(34, 40, 49, 0.08);
+  --sticky: #F2E7C4;
+  --sticky-border: rgba(34, 40, 49, 0.16);
   --stamp-ink: #b3452c;
+  --danger: #c62828;
+  --success: #2e7d32;
+  --success-ink: #2e7d32;
 }
 
 :root[data-theme='dark'] {
-  --bg: #15120f;
-  --surface: #1e1914;
-  --surface-muted: #2a231b;
-  --text: #ebdcc4;
-  --text-h: #f7eedc;
-  --border: rgba(235, 220, 196, 0.22);
-  --shadow: rgba(0, 0, 0, 0.45) 0 12px 30px;
-  --ink-strong: #f7eedc;
-  --ink-soft: #d9c8b0;
-  --ink-muted: #a8967e;
-  --accent-deep: #e5a83b;
-  --inverse-bg: #e5a83b;
-  --inverse-text: #15120f;
-  --notebook-rule: rgba(235, 220, 196, 0.08);
-  --paper-fiber: rgba(235, 220, 196, 0.03);
-  --paper-speck: rgba(235, 220, 196, 0.04);
-  --margin-red: rgba(239, 83, 80, 0.22);
-  --tape: rgba(229, 168, 59, 0.22);
-  --tape-shadow: rgba(0, 0, 0, 0.3);
-  --sticky: #3a2f1d;
-  --sticky-border: rgba(235, 220, 196, 0.2);
-  --stamp-ink: #e08a63;
+  /* Diary palette — DARK (midnight noir diary):
+     #0a0908 desk · #161615 page · #242423 fields — strictly black→#F5EDED.
+     Accents confined to small parts only:
+     #FFCC00 ink accents (eyebrows, focus, stamps, verified) ·
+     #D72323 margin line + flag accents. */
+  --bg: #0a0908;
+  --surface: #161615;
+  --surface-muted: #242423;
+  --text: #c7c5c2;
+  --text-h: #F5EDED;
+  --border: rgba(245, 237, 237, 0.14);
+  --shadow: rgba(0, 0, 0, 0.5) 0 12px 30px;
+  --ink-strong: #F5EDED;
+  --ink-soft: #c7c5c2;
+  --ink-muted: #8f8d89;
+  --accent-deep: #FFCC00;
+  --inverse-bg: #F5EDED;
+  --inverse-text: #0a0908;
+  --notebook-rule: rgba(245, 237, 237, 0.34);
+  --paper-fiber: rgba(245, 237, 237, 0.035);
+  --paper-speck: rgba(245, 237, 237, 0.05);
+  /* Diary extras, noir variants (accents kept small) */
+  --margin-red: rgba(215, 35, 35, 0.55);
+  --tape: rgba(245, 237, 237, 0.28);
+  --tape-shadow: rgba(0, 0, 0, 0.4);
+  --sticky: #2b2b29;
+  --sticky-border: rgba(245, 237, 237, 0.2);
+  --stamp-ink: #FFCC00;
+  /* Semantic accents */
+  --danger: #D72323;
+  --success: #a9a7a4;
+  --success-ink: #FFCC00;
 }
 
 /* Universal Scrollbar Removal Across Entire UI */
@@ -171,7 +235,9 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3,
+h4 {
   font-family: var(--heading);
   font-weight: 600;
   color: var(--text-h);
@@ -200,18 +266,13 @@ p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
 code {
+  font-family: var(--mono);
   font-size: 15px;
   line-height: 135%;
   padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--text-h);
   background: var(--surface-muted);
 }
 
@@ -368,28 +429,24 @@ code {
 .error-message {
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(220, 53, 69, 0.15);
-  border: 1px solid rgba(220, 53, 69, 0.4);
-  color: #ff6b6b;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  color: color-mix(in srgb, var(--danger) 88%, var(--text));
   font-size: 0.88rem;
   font-weight: 700;
   margin-bottom: 18px;
 }
 
 .field-error-text {
-  color: #dc3545;
+  color: var(--danger);
   font-size: 0.82rem;
   font-weight: 600;
   margin-top: 4px;
 }
 
-:root[data-theme='dark'] .field-error-text {
-  color: #ff6b6b;
-}
-
 .form-input.has-error {
-  border-color: #dc3545 !important;
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2) !important;
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 22%, transparent) !important;
 }
 
 .password-strength {
@@ -434,6 +491,7 @@ input[type='file']:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
@@ -537,13 +595,8 @@ input[type='file']:focus-visible {
 }
 
 .stamp-green {
-  border-color: #2e7d32;
-  color: #2e7d32;
-}
-
-:root[data-theme='dark'] .stamp-green {
-  color: #86c98b;
-  border-color: #86c98b;
+  border-color: var(--success-ink);
+  color: var(--success-ink);
 }
 
 /* Sticky post-it note (scammer flag ledger etc.) */
@@ -573,5 +626,250 @@ input[type='file']:focus-visible {
   background: var(--tape);
   box-shadow: 0 1px 3px var(--tape-shadow);
   clip-path: polygon(2% 0, 98% 6%, 100% 94%, 0 100%);
+}
+
+/* ============================================
+   DIARY MOTION — shared keyframes
+   The global prefers-reduced-motion rule above collapses every
+   animation/transition to 0.01ms, so these stay safe for motion-sensitive
+   users. Entrance animations use fill-mode `backwards` (not `forwards`) so
+   they release the `transform` property after settling and CSS hover
+   transitions keep working afterwards.
+   ============================================ */
+
+/* Plain fade for overlays, page shells */
+@keyframes diary-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* A fresh page laid onto the desk: falls in, taps the desk, settles flat */
+@keyframes diary-page-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) rotate(-1.4deg) scale(0.985);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(2px) rotate(0.45deg) scale(1.002);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ink rises gently off the page */
+@keyframes diary-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Rubber stamp lands hard and rests at .stamp's static rotate(-2deg) */
+@keyframes diary-stamp-land {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-2deg);
+  }
+}
+
+/* Sticky note flaps onto the page and holds .sticky-note's static tilt
+   (odd) — the even variant holds `rotate(0.8deg)` from its nth-child rule */
+@keyframes diary-sticky-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) rotate(-5deg) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(0.6deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-0.7deg);
+  }
+}
+
+@keyframes diary-sticky-drop-even {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) rotate(5deg) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(-0.6deg) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0.8deg);
+  }
+}
+
+/* Ink blots a mistake and gets scrubbed away (error messages) */
+@keyframes diary-blot-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  15% {
+    transform: translateX(-6px) rotate(-0.6deg);
+  }
+  35% {
+    transform: translateX(5px) rotate(0.5deg);
+  }
+  55% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* Modal paper pops up from the desk */
+@keyframes diary-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96) rotate(-0.4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Ink ripple for attention badges (box-shadow ring, theme-neutral) */
+@keyframes diary-ripple {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 40%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent);
+  }
+}
+
+/* Handwritten notes pinned to the page sway in the lamp light */
+@keyframes diary-float-note {
+  0%,
+  100% {
+    transform: rotate(-1.5deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-1.5deg) translateY(-5px);
+  }
+}
+
+/* Faces pop out of the paper like inked portrait stamps */
+@keyframes diary-avatar-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-10deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Rule lines draw themselves across the page */
+@keyframes diary-draw-h {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Shared utility bindings */
+.torn-paper-wrapper {
+  animation: diary-page-drop 520ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.stamp {
+  animation: diary-stamp-land 480ms cubic-bezier(0.28, 1.5, 0.4, 1) 200ms backwards;
+}
+
+.sticky-note {
+  animation: diary-sticky-drop 520ms cubic-bezier(0.2, 0.8, 0.3, 1.15) 260ms backwards;
+}
+
+.sticky-note:nth-child(even) {
+  animation-name: diary-sticky-drop-even;
+}
+
+.error-message {
+  animation: diary-blot-shake 460ms ease 40ms;
+}
+
+/* ============================================
+   CURSOR FOLLOWER — red nib + trailing ink line (~7.4cm max)
+   Decorative only (pointer-events: none, above modals). The <CursorFollower/>
+   component paints the trailing stroke on a full-screen canvas and keeps one
+   nib dot at the cursor. Display is gated to fine-pointer devices here; the
+   component also skips its rAF loop for touch/reduced-motion users.
+   The stroke color follows --danger (red in both themes, small accent).
+   ============================================ */
+.cursor-follower-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  display: none;
+}
+
+.cursor-follower-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  will-change: transform;
+}
+
+.cursor-follower-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--danger);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.cursor-follower-dot.is-active {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cursor-follower-canvas {
+    display: block;
+  }
 }
 

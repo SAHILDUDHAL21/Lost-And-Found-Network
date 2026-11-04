@@ -190,7 +190,7 @@ function RegisterPage({ user, onLogout, onRegisterSuccess }) {
 
       <main style={{ padding: '60px 24px 80px', maxWidth: '560px', margin: '0 auto', width: '100%' }}>
         <div className="torn-paper-wrapper tape-top">
-          <section className="torn-paper diary-page">
+          <section className="torn-paper diary-page auth-card">
             <p className="eyebrow">Join the Community</p>
             <h1>Register Account</h1>
 

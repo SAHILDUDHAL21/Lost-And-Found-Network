@@ -144,8 +144,8 @@
 
 .brand-mark {
   /* Circular rubber postmark: ink ring + perforated dashed edge */
-  width: 54px;
-  height: 54px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -154,7 +154,7 @@
   border: 1.5px solid var(--border);
   outline: 2px dashed color-mix(in srgb, var(--border) 45%, transparent);
   outline-offset: 3px;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: -0.03em;
   flex-shrink: 0;
@@ -178,6 +178,9 @@
 }
 
 .theme-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 34px;
   padding: 0 10px;
   border: 0;
@@ -188,6 +191,7 @@
   font: inherit;
   font-size: 0.75rem;
   font-weight: 800;
+  line-height: 1;
   transition: background-color 180ms ease, color 180ms ease;
 }
 
@@ -312,7 +316,8 @@
 
 .feed-two-column-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+  /* Sidebar shaved ~1.5cm from minmax(380px, 440px) for a tighter scammer list */
+  grid-template-columns: minmax(0, 1fr) minmax(324px, 384px);
   gap: 28px;
   align-items: start;
   width: 100%;
@@ -332,7 +337,7 @@
 
 /* Red Scammer Sidebar Card */
 .scammer-sidebar-card {
-  border-left: 5px solid #c62828;
+  border-left: 5px solid var(--danger);
 }
 
 .scammer-header {
@@ -344,7 +349,7 @@
 }
 
 :root[data-theme='dark'] .scammer-header {
-  color: #ef5350;
+  color: var(--danger);
 }
 
 /* Scammer Profile List Cards */
@@ -385,7 +390,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  border: 2px solid #c62828;
+  border: 2px solid var(--danger);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -393,32 +398,45 @@
 .scammer-profile-info {
   display: flex;
   flex-direction: column;
+  gap: 3px;
   flex: 1;
   min-width: 0;
 }
 
-.scammer-user-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-
+/* Name stays on ONE line (ellipsize if too long) — no mid-word breaks */
 .scammer-fullname {
-  font-size: 0.98rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: var(--text-h);
-  line-height: 1.25;
-  white-space: normal;
-  word-break: break-word;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .scammer-username {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--ink-muted);
-  margin-bottom: 6px;
+}
+
+/* Fake-claims count rendered as a small red-ink rubber stamp:
+   dashed ring, slight rotation, transparent wash — like .stamp but red */
+.badge-red {
+  align-self: flex-start;
+  margin: 1px 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.4px dashed var(--danger);
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: var(--danger);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-2deg);
 }
 
 .scammer-reason {
@@ -428,18 +446,21 @@
   line-height: 1.35;
 }
 
-.badge-red {
-  background: color-mix(in srgb, #c62828 20%, transparent);
-  color: #c62828;
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
+/* Dark mode only: the fake-claim stamp dips in yellow ink (#FFCC00 via
+   --stamp-ink). Light mode keeps the red stamp. Covers both auto-dark
+   (no data-theme attr) and explicit data-theme='dark'. */
+:root[data-theme='dark'] .badge-red {
+  border-color: var(--stamp-ink);
+  background: color-mix(in srgb, var(--stamp-ink) 10%, transparent);
+  color: var(--stamp-ink);
 }
 
-:root[data-theme='dark'] .badge-red {
-  color: #ef9a9a;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .badge-red {
+    border-color: var(--stamp-ink);
+    background: color-mix(in srgb, var(--stamp-ink) 10%, transparent);
+    color: var(--stamp-ink);
+  }
 }
 
 /* CRUD Action Buttons */
@@ -468,13 +489,13 @@
 }
 
 .crud-btn-danger {
-  color: #c62828;
-  border-color: color-mix(in srgb, #c62828 40%, transparent);
-  background: color-mix(in srgb, #c62828 10%, transparent);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
 }
 
 .crud-btn-danger:hover {
-  background: color-mix(in srgb, #c62828 20%, transparent);
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
 }
 
 .claim-status-actions {
@@ -502,29 +523,29 @@
 }
 
 .status-chip-accept {
-  background: color-mix(in srgb, #2e7d32 20%, transparent);
-  border-color: #2e7d32;
-  color: #2e7d32;
+  background: color-mix(in srgb, var(--success) 20%, transparent);
+  border-color: var(--success);
+  color: var(--success);
   font-weight: 800;
 }
 
 :root[data-theme='dark'] .status-chip-accept {
-  color: #81c784;
+  color: var(--success-ink);
 }
 
 .status-chip-accept:hover {
-  background: #2e7d32 !important;
+  background: var(--success) !important;
   color: #ffffff !important;
 }
 
 .claim-item.is-verified-owner {
-  border: 2px solid #2e7d32 !important;
-  background: color-mix(in srgb, #2e7d32 10%, var(--surface)) !important;
+  border: 2px solid var(--success) !important;
+  background: color-mix(in srgb, var(--success) 10%, var(--surface)) !important;
   box-shadow: 0 4px 12px rgba(46, 125, 50, 0.15) !important;
 }
 
 .badge-verified-owner {
-  background: #2e7d32;
+  background: var(--success);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -658,7 +679,7 @@
 
 /* Legacy badge color (stamps come from .stamp / .stamp-green) */
 .badge-found {
-  background: #2e7d32;
+  background: var(--success);
   color: #ffffff;
 }
 
@@ -694,7 +715,7 @@
 :root[data-theme='dark'] .hero-visual::before,
 :root[data-theme='dark'] .card-image-wrapper {
   background-color: var(--surface);
-  --notebook-rule: rgba(235, 220, 196, 0.08);
+  --notebook-rule: rgba(245, 237, 237, 0.3);
 }
 
 :root[data-theme='dark'] .card-image {
@@ -802,7 +823,8 @@
   height: 100%;
 }
 
-/* Diary section headings: dotted ledger rule underneath */
+/* Diary section headings: dotted ledger rule underneath.
+   h3 + count chip must share ONE row: title ellipsizes, chip never shrinks */
 .section-header-row {
   display: flex;
   justify-content: space-between;
@@ -811,13 +833,18 @@
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 1.5px dotted var(--notebook-rule);
+  white-space: nowrap;
 }
 
 .section-header-row h3 {
-  font-size: 1.05rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.92rem;
   font-weight: 700;
   margin: 0;
   color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section-header-row h3::before {
@@ -828,9 +855,11 @@
 
 .claims-count-badge,
 .comments-count {
-  font-size: 0.78rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.68rem;
   font-weight: 800;
-  padding: 3px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
@@ -1073,6 +1102,18 @@
   margin: 0;
 }
 
+/* Auth pages (Login / Register): diary index card with a card-sized title */
+.auth-card h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.4rem);
+  letter-spacing: -0.02em;
+  margin: 4px 0 22px;
+}
+
+/* Typed credentials need a plain readable face — Heavitas is display-only */
+.auth-card .form-input {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
 .modal-close-btn {
   background: transparent;
   border: 0;
@@ -1302,17 +1343,19 @@
 }
 
 .step-item p {
-  font-family: var(--handwritten);
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-h);
+  /* Rebalanced for the two-font system: Papernotes body, not Heavitas-shout */
+  font-family: var(--hand);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
 }
 
 .step-number {
   /* Rubber-stamped ledger number in the margin */
-  width: 40px;
-  height: 40px;
-  margin-bottom: 12px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 10px;
   border-radius: 50%;
   background: transparent;
   color: var(--stamp-ink);
@@ -1321,7 +1364,7 @@
   place-items: center;
   font-weight: 700;
   font-family: var(--hand);
-  font-size: 1.15rem;
+  font-size: 0.95rem;
   transform: rotate(-3deg);
 }
 
@@ -1334,17 +1377,25 @@
 }
 
 .highlight-item h3 {
-  font-family: var(--handwritten);
-  font-size: 1.25rem;
+  font-family: var(--hand);
+  font-size: 1.08rem;
   font-weight: 700;
   margin: 0 0 6px;
   color: var(--text-h);
 }
 
 .highlight-item p {
-  font-family: var(--handwritten);
-  font-size: 1.02rem;
+  font-family: var(--hand);
+  font-size: 0.92rem;
+  line-height: 1.55;
   color: var(--ink-soft);
+}
+
+/* Landing section heading (how it works) sized for the heavier Heavitas face */
+.section-heading h2 {
+  font-size: 1.38rem;
+  letter-spacing: 0.01em;
+  margin: 0;
 }
 
 .cta-section {
@@ -1516,9 +1567,9 @@
   }
 
   .brand-mark {
-    width: 58px;
-    height: 58px;
-    font-size: 1.35rem;
+    width: 66px;
+    height: 66px;
+    font-size: 1.55rem;
     font-weight: 800;
     outline-offset: 2px;
   }
@@ -1654,9 +1705,9 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, #c62828 15%, transparent);
-  color: #c62828;
-  border: 1px solid color-mix(in srgb, #c62828 35%, transparent);
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   font-family: var(--sans);
   font-size: 0.82rem;
   font-weight: 800;
@@ -1665,8 +1716,8 @@
 }
 
 :root[data-theme='dark'] .mobile-drawer-trigger-btn {
-  color: #ef5350;
-  background: color-mix(in srgb, #c62828 25%, transparent);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 25%, transparent);
 }
 
 /* Mobile Slide-Up Drawer Modal */
@@ -1719,6 +1770,320 @@
   to {
     transform: translateY(0);
   }
+}
+
+/* Legacy fadeIn keyframe referenced by .drawer-backdrop above was missing */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ============================================
+   DIARY MOTION — page bindings
+   Keyframes live in src/index.css; prefers-reduced-motion disables them
+   globally. Core entrance anims attach automatically (torn-paper-wrapper,
+   stamp, sticky-note, error-message = utility bindings in index.css).
+   ============================================ */
+
+/* Whole shell fades on route change; topbar slides in like a fresh page */
+.page-shell {
+  animation: diary-fade-in 360ms ease backwards;
+}
+
+.topbar {
+  animation: diary-rise 420ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+/* ---- Landing page: copy rises in a stagger, visuals drop onto the desk ---- */
+.eyebrow {
+  animation: diary-rise 420ms ease 60ms backwards;
+}
+
+.hero-title {
+  animation: diary-rise 520ms cubic-bezier(0.2, 0.8, 0.3, 1) 140ms backwards;
+}
+
+.hero-text {
+  animation: diary-rise 520ms cubic-bezier(0.2, 0.8, 0.3, 1) 220ms backwards;
+}
+
+.hero-actions {
+  animation: diary-rise 520ms cubic-bezier(0.2, 0.8, 0.3, 1) 300ms backwards;
+}
+
+.hero-visual-wrap {
+  animation-delay: 180ms;
+}
+
+.hero-note {
+  animation: diary-float-note 5.5s ease-in-out 1.4s infinite;
+}
+
+.notebook-page-wrapper {
+  animation: diary-page-drop 560ms cubic-bezier(0.2, 0.8, 0.3, 1) 260ms backwards;
+}
+
+.steps-grid > *,
+.highlights-grid > * {
+  animation: diary-rise 520ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.steps-grid > *:nth-child(1),
+.highlights-grid > *:nth-child(1) {
+  animation-delay: 380ms;
+}
+
+.steps-grid > *:nth-child(2),
+.highlights-grid > *:nth-child(2) {
+  animation-delay: 480ms;
+}
+
+.steps-grid > *:nth-child(3),
+.highlights-grid > *:nth-child(3) {
+  animation-delay: 580ms;
+}
+
+.steps-grid > *:nth-child(n + 4),
+.highlights-grid > *:nth-child(n + 4) {
+  animation-delay: 620ms;
+}
+
+/* ---- Feed: header rises, sidebar cards cascade in ---- */
+.feed-header {
+  animation: diary-rise 460ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.sidebar-column > * {
+  animation: diary-rise 500ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.sidebar-column > *:nth-child(1) {
+  animation-delay: 320ms;
+}
+
+.sidebar-column > *:nth-child(2) {
+  animation-delay: 420ms;
+}
+
+.sidebar-column > *:nth-child(3) {
+  animation-delay: 520ms;
+}
+
+.sidebar-column > *:nth-child(n + 4) {
+  animation-delay: 560ms;
+}
+
+/* Feed pages shuffle onto the desk one after another.
+   Fill-mode `backwards` keeps them settled (hover lifts still work). */
+.posts-list > * {
+  animation: diary-page-drop 560ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.posts-list > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.posts-list > *:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.posts-list > *:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.posts-list > *:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+.posts-list > *:nth-child(5) {
+  animation-delay: 280ms;
+}
+
+.posts-list > *:nth-child(6) {
+  animation-delay: 350ms;
+}
+
+.posts-list > *:nth-child(7) {
+  animation-delay: 420ms;
+}
+
+.posts-list > *:nth-child(8) {
+  animation-delay: 490ms;
+}
+
+.posts-list > *:nth-child(n + 9) {
+  animation-delay: 560ms;
+}
+
+/* Gentle lift when inspecting a diary page */
+.posts-list > .insta-card {
+  transition: transform 240ms cubic-bezier(0.34, 1.3, 0.4, 1);
+}
+
+.posts-list > .insta-card:hover {
+  transform: translateY(-5px) rotate(-0.2deg);
+}
+
+/* New claims & comments slide in as fresh ink */
+.comment-item,
+.claim-item {
+  animation: diary-rise 400ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms backwards;
+}
+
+/* ---- Modals & drawer ---- */
+.modal-backdrop {
+  animation: diary-fade-in 220ms ease backwards;
+}
+
+.modal-content {
+  animation: diary-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+}
+
+/* ---- Micro-interactions: presses, wiggles, ripples ----
+   Press any interactive control like stamping it into the page */
+.primary-button:active,
+.secondary-button:active,
+.nav-button:active,
+.crud-btn:active,
+.status-chip-btn:active,
+.tab-button:active,
+.claim-action-btn:active,
+.mobile-drawer-trigger-btn:active,
+.theme-button:active,
+.text-link-btn:active,
+.modal-close-btn:active {
+  transform: scale(0.955);
+}
+
+.create-post-btn {
+  transition: transform 180ms ease;
+}
+
+.create-post-btn:hover {
+  transform: translateY(-2px) rotate(-1deg);
+}
+
+.modal-close-btn {
+  transition: transform 200ms ease;
+}
+
+.modal-close-btn:hover {
+  transform: rotate(90deg) scale(1.05);
+}
+
+.brand-mark {
+  transition: transform 320ms cubic-bezier(0.3, 1.4, 0.4, 1);
+}
+
+.brand:hover .brand-mark {
+  transform: rotate(-7deg) scale(1.06);
+}
+
+/* Scammer badge keeps calling attention like a live red flag */
+.badge-red {
+  animation: diary-ripple 2.8s ease-out 700ms infinite;
+}
+
+/* ---- Remaining elements: every layer of the diary gets motion ---- */
+
+/* Auth pages: demo badge, then form fields rise one after another */
+.demo-badge {
+  animation: diary-rise 480ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms backwards;
+}
+
+.form-group {
+  animation: diary-rise 480ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.auth-card form > .form-group:nth-of-type(1) {
+  animation-delay: 150ms;
+}
+
+.auth-card form > .form-group:nth-of-type(2) {
+  animation-delay: 210ms;
+}
+
+.auth-card form > .form-group:nth-of-type(3) {
+  animation-delay: 270ms;
+}
+
+.auth-card form > .form-group:nth-of-type(4) {
+  animation-delay: 330ms;
+}
+
+.auth-card form > .form-group:nth-of-type(n + 5) {
+  animation-delay: 380ms;
+}
+
+/* Faces stamp onto the paper */
+.author-avatar,
+.claim-avatar,
+.comment-avatar,
+.scammer-profile-avatar,
+.profile-avatar-large {
+  animation: diary-avatar-in 460ms cubic-bezier(0.3, 1.5, 0.4, 1) 320ms backwards;
+}
+
+/* Photos develop after the page lands */
+.card-image {
+  animation: diary-fade-in 480ms ease 300ms backwards;
+}
+
+/* Rule lines draw themselves */
+.notebook-separator {
+  transform-origin: 50% 50%;
+  animation: diary-draw-h 620ms cubic-bezier(0.2, 0.8, 0.3, 1) 560ms backwards;
+}
+
+/* Landing CTA joins the cascade */
+.cta-section {
+  animation: diary-rise 560ms cubic-bezier(0.2, 0.8, 0.3, 1) 320ms backwards;
+}
+
+.cta-actions {
+  animation: diary-rise 520ms cubic-bezier(0.2, 0.8, 0.3, 1) 460ms backwards;
+}
+
+/* Profile stat boxes count in */
+.profile-stats-row > .stat-box {
+  animation: diary-rise 480ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.profile-stats-row > .stat-box:nth-child(1) {
+  animation-delay: 300ms;
+}
+
+.profile-stats-row > .stat-box:nth-child(2) {
+  animation-delay: 400ms;
+}
+
+.profile-stats-row > .stat-box:nth-child(3) {
+  animation-delay: 500ms;
+}
+
+/* Scammer rows cascade inside the (smaller) sidebar list */
+.scammer-profile-list > .scammer-profile-card {
+  animation: diary-rise 480ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+.scammer-profile-list > .scammer-profile-card:nth-child(1) {
+  animation-delay: 460ms;
+}
+
+.scammer-profile-list > .scammer-profile-card:nth-child(2) {
+  animation-delay: 540ms;
+}
+
+.scammer-profile-list > .scammer-profile-card:nth-child(3) {
+  animation-delay: 620ms;
+}
+
+.scammer-profile-list > .scammer-profile-card:nth-child(n + 4) {
+  animation-delay: 660ms;
 }
 
 @media (max-width: 960px) {

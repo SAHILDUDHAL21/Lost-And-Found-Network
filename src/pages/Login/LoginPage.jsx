@@ -91,7 +91,7 @@ function LoginPage({ user, onLogout, onLoginSuccess }) {
 
       <main style={{ padding: '60px 24px 80px', maxWidth: '560px', margin: '0 auto', width: '100%' }}>
         <div className="torn-paper-wrapper tape-top">
-          <section className="torn-paper diary-page">
+          <section className="torn-paper diary-page auth-card">
             <p className="eyebrow">Account Access</p>
             <h1>Login</h1>
 

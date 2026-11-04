@@ -105,13 +105,9 @@
   font-weight: 800;
   padding: 4px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, #2e7d32 20%, transparent);
-  border: 1px solid color-mix(in srgb, #2e7d32 40%, transparent);
-  color: #2e7d32;
-}
-
-:root[data-theme='dark'] .profile-badge {
-  color: #81c784;
+  background: color-mix(in srgb, var(--success-ink) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success-ink) 40%, transparent);
+  color: var(--success-ink);
 }
 
 .profile-email,

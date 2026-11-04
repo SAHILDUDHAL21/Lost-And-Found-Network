@@ -39,3 +39,13 @@ export function itemOwnerIdentifier(item) {
   if (!item) return { name: '', email: '' };
   return { name: item.finderName || item.finderHandle || '', email: item.finderEmail || '' };
 }
+
+/**
+ * SUPER_ADMIN flag from the server session (login / verify responses carry
+ * `role`). The super admin may delete any post/claim/comment and approve any
+ * claim — but the Scammer Wall has no removal affordance at all, so admins
+ * can never exclude someone there.
+ */
+export function isSuperAdmin(user) {
+  return Boolean(user) && norm(user.role) === 'super_admin';
+}

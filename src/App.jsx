@@ -4,6 +4,7 @@ import HomePage from './pages/Home/HomePage'
 import LoginPage from './pages/Login/LoginPage'
 import RegisterPage from './pages/Register/RegisterPage'
 import ProfilePage from './pages/Profile/ProfilePage'
+import CursorFollower from './components/CursorFollower'
 import { verifyToken } from './api/apiService'
 
 // Safe localStorage read: a corrupted "user-session" value used to crash the
@@ -87,23 +88,48 @@ function App() {
   }
 
   if (route === 'login') {
-    return <LoginPage user={user} onLogout={handleLogout} onLoginSuccess={handleLoginSuccess} />
+    return (
+      <>
+        <CursorFollower />
+        <LoginPage user={user} onLogout={handleLogout} onLoginSuccess={handleLoginSuccess} />
+      </>
+    )
   }
 
   if (route === 'register') {
-    return <RegisterPage user={user} onLogout={handleLogout} onRegisterSuccess={handleLoginSuccess} />
+    return (
+      <>
+        <CursorFollower />
+        <RegisterPage user={user} onLogout={handleLogout} onRegisterSuccess={handleLoginSuccess} />
+      </>
+    )
   }
 
   if (route === 'profile') {
-    return <ProfilePage user={user} onLogout={handleLogout} onUpdateUser={handleUpdateUser} />
+    return (
+      <>
+        <CursorFollower />
+        <ProfilePage user={user} onLogout={handleLogout} onUpdateUser={handleUpdateUser} />
+      </>
+    )
   }
 
   if (user || route === 'feed' || route === 'items') {
-    return <HomePage user={user} onLogout={handleLogout} />
+    return (
+      <>
+        <CursorFollower />
+        <HomePage user={user} onLogout={handleLogout} />
+      </>
+    )
   }
 
   // Default Landing Page (#home) - Only for logged-out visitors
-  return <LandingPage user={user} onLogout={handleLogout} />
+  return (
+    <>
+      <CursorFollower />
+      <LandingPage user={user} onLogout={handleLogout} />
+    </>
+  )
 }
 
 export default App
