@@ -982,7 +982,7 @@ function HomePage({ user, onLogout }) {
                 />
               </div>
 
-              <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <div className="modal-actions">
                 <button className="secondary-button" type="button" onClick={() => setEditingPost(null)}>
                   Cancel
                 </button>
@@ -1058,7 +1058,7 @@ function HomePage({ user, onLogout }) {
                 />
               </div>
 
-              <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <div className="modal-actions">
                 <button className="secondary-button" type="button" onClick={() => setShowScammerModal(false)}>
                   Cancel
                 </button>
@@ -1146,7 +1146,7 @@ function HomePage({ user, onLogout }) {
                 />
               </div>
 
-              <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <div className="modal-actions">
                 <button className="secondary-button" type="button" onClick={() => setShowNewPostModal(false)}>
                   Cancel
                 </button>
@@ -1163,16 +1163,14 @@ function HomePage({ user, onLogout }) {
       {showAuthModal && (
         <div className="modal-backdrop" onClick={() => setShowAuthModal(false)}>
           <div
-            className="modal-content torn-paper tape-top"
+            className="modal-content torn-paper tape-top auth-prompt-modal"
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '440px', textAlign: 'center', padding: '32px 24px' }}
           >
-            <header className="modal-header" style={{ justifyContent: 'center', position: 'relative', marginBottom: '16px' }}>
+            <header className="modal-header auth-prompt-header">
               <h2 style={{ margin: 0 }}>Login Required</h2>
               <button
                 className="modal-close-btn"
                 onClick={() => setShowAuthModal(false)}
-                style={{ position: 'absolute', right: 0, top: '-4px' }}
                 aria-label="Close"
               >
                 &times;
@@ -1185,12 +1183,11 @@ function HomePage({ user, onLogout }) {
                 : 'Login is required to proceed. Please log in or register an account.'}
             </p>
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+            <div className="auth-prompt-actions">
               <a
                 href="#login"
                 className="primary-button"
                 onClick={() => setShowAuthModal(false)}
-                style={{ textDecoration: 'none', minWidth: '110px', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 Login
               </a>
@@ -1198,7 +1195,6 @@ function HomePage({ user, onLogout }) {
                 href="#register"
                 className="secondary-button"
                 onClick={() => setShowAuthModal(false)}
-                style={{ textDecoration: 'none', minWidth: '110px', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 Register
               </a>

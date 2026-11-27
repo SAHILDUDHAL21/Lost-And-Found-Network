@@ -360,7 +360,7 @@ function ProfilePage({ user, onLogout, onUpdateUser }) {
                 />
               </div>
 
-              <div style={{ marginTop: '24px', display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <div className="modal-actions">
                 <button className="secondary-button" type="button" onClick={() => setShowEditModal(false)}>
                   Cancel
                 </button>

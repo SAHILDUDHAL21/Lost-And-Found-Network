@@ -197,7 +197,7 @@
 /* MY ITEMS GRID */
 .my-items-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 24px;
 }
 
@@ -220,24 +220,29 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .my-item-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .my-item-header h4 {
   font-size: 1.1rem;
   margin: 0;
   color: var(--text-h);
+  overflow-wrap: anywhere;
 }
 
 .my-item-loc {
   font-size: 0.85rem;
   color: var(--ink-muted);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .my-item-desc {
@@ -245,12 +250,15 @@
   color: var(--ink-soft);
   line-height: 1.45;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .my-item-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 8px;
   padding-top: 10px;
   border-top: 1px dotted var(--notebook-rule);
@@ -274,7 +282,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.claim-header-row strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .claim-note-text {
@@ -282,11 +296,28 @@
   color: var(--ink-soft);
   margin: 4px 0;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 640px) {
+  .profile-container {
+    padding: 18px 12px 60px;
+  }
+
+  .profile-header-card {
+    margin-bottom: 22px;
+  }
+
   .profile-top-row {
     flex-direction: column;
+    text-align: center;
+    gap: 16px;
+  }
+
+  .profile-meta-info {
+    width: 100%;
+    min-width: 0;
+    align-items: center;
     text-align: center;
   }
 
@@ -294,8 +325,71 @@
     justify-content: center;
   }
 
-  .edit-profile-btn {
+  .profile-fullname {
+    font-size: 1.4rem;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-email,
+  .profile-phone {
+    width: 100%;
+    min-width: 0;
+    padding-right: 0;
+    text-align: center;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
+
+  .edit-profile-btn,
+  .profile-logout-btn {
     margin-left: 0;
     width: 100%;
+  }
+
+  .profile-stats-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding-top: 16px;
+  }
+
+  .stat-box {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    text-align: left;
+  }
+
+  .stat-number {
+    order: 2;
+    font-size: 1.65rem;
+    margin-bottom: 0;
+  }
+
+  .stat-label {
+    order: 1;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+  }
+
+  .profile-tabs-header .filter-tabs {
+    width: 100%;
+  }
+
+  .profile-tabs-header .tab-button {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 0.76rem;
+  }
+
+  .my-items-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .my-item-card,
+  .my-claim-card {
+    padding: 14px !important;
   }
 }

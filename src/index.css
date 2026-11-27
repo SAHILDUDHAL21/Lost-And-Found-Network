@@ -205,9 +205,12 @@ body,
   background: transparent !important;
 }
 
+html,
 body {
   margin: 0;
   background: var(--bg);
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 *,
@@ -226,6 +229,7 @@ body {
   flex-direction: column;
   box-sizing: border-box;
   background: var(--bg);
+  overflow-x: clip;
 }
 
 @media (max-width: 640px) {
@@ -526,14 +530,35 @@ input[type='file']:focus-visible {
 
 @media (max-width: 640px) {
   .diary-page {
-    padding-left: clamp(44px, 9vw, 52px);
+    padding-left: clamp(32px, 8vw, 44px);
   }
 
   .diary-page::after {
     background:
-      linear-gradient(var(--margin-red), var(--margin-red)) 16px 0 / 3px 100% no-repeat,
+      linear-gradient(var(--margin-red), var(--margin-red)) 14px 0 / 2.5px 100% no-repeat,
       linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 14px / 100% 1.5px no-repeat,
       linear-gradient(var(--notebook-rule), var(--notebook-rule)) 0 18px / 100% 1.5px no-repeat;
+  }
+
+  .tape-top::before {
+    top: -9px;
+    width: clamp(80px, 24%, 130px);
+    height: 20px;
+  }
+
+  .tape-top::after {
+    top: -8px;
+    width: clamp(54px, 16%, 90px);
+    height: 18px;
+  }
+
+  .demo-badge {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
   }
 }
 

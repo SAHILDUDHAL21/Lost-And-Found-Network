@@ -89,7 +89,7 @@ function LoginPage({ user, onLogout, onLoginSuccess }) {
     <div className="page-shell">
       <Header user={user} onLogout={onLogout} />
 
-      <main style={{ padding: '60px 24px 80px', maxWidth: '560px', margin: '0 auto', width: '100%' }}>
+      <main className="auth-main">
         <div className="torn-paper-wrapper tape-top">
           <section className="torn-paper diary-page auth-card">
             <p className="eyebrow">Account Access</p>
@@ -130,7 +130,7 @@ function LoginPage({ user, onLogout, onLoginSuccess }) {
                 )}
               </div>
 
-              <div style={{ marginTop: '28px', display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <div className="auth-actions">
                 <button className="primary-button" type="submit" disabled={loading}>
                   {loading ? 'Authenticating...' : 'Login ->'}
                 </button>
